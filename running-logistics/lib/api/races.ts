@@ -1,0 +1,84 @@
+import {
+  raceSchema,
+  raceListSchema,
+  createRaceSchema,
+  CreateRacePayload,
+  type CreateRaceInput,
+  type Race,
+} from "@/lib/schemas/race";
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
+
+export async function fetchRaces(
+  eventId: string,
+  accessToken: string,
+): Promise<Race[]> {
+  const res = await fetch(`${API_URL}/events/${eventId}/races`, {
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+    },
+  });
+
+  if (!res.ok) {
+    throw new Error(`コースを読み込めません (${res.status})`);
+  }
+
+  const json = await res.json();
+  return raceListSchema.parse(json);
+}
+
+export async function updateRaceRouteGeometry(
+  routeGeometry: Race["route_geometry"],
+  raceId: string,
+  accessToken: string,
+): Promise<Race> {
+  const res = await fetch(`${API_URL}/races/${raceId}/route-geometry`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${accessToken}`,
+    },
+    body: JSON.stringify({ route_geometry: routeGeometry }),
+    cache: "no-store",
+  });
+
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => "");
+    throw new Error(errorData.detail || "ルートを更新できません");
+  }
+
+  const json = await res.json();
+  return raceSchema.parse(json);
+}
+
+export async function createRace(
+  eventId: string,
+  input: CreateRacePayload,
+  accessToken: string,
+): Promise<Race> {
+  const validInput = createRaceSchema.parse(input);
+
+  const payload = {
+    ...validInput,
+    event_id: eventId,
+    start_time: new Date(validInput.start_time).toISOString(),
+    max_participants: validInput.max_participants || null,
+  };
+
+  const res = await fetch(`${API_URL}/races/`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${accessToken}`,
+    },
+    body: JSON.stringify(payload),
+  });
+
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => "");
+    throw new Error(errorData.detail || "レース作成エラー");
+  }
+
+  const json = await res.json();
+  return raceSchema.parse(json);
+}

@@ -1,0 +1,123 @@
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { buttonVariants } from "@/components/ui/button";
+import { CreateRaceDialog } from "@/components/races/create-race-dialog";
+import { ClientRaceMap } from "@/components/races/client-race-map";
+import { RaceLogisticsAccordion } from "@/components/races/race-logistics-accordion";
+import { getEvent } from "@/lib/api/events";
+import { fetchRaces } from "@/lib/api/races";
+import { type Event } from "@/lib/schemas/event";
+import { type Race } from "@/lib/schemas/race";
+
+interface EventDetailPageProps {
+  params: Promise<{
+    id: string;
+  }>;
+  searchParams: Promise<{
+    raceId?: string;
+  }>;
+}
+
+export default async function EventDetailPage({
+  params,
+  searchParams,
+}: EventDetailPageProps) {
+  const { id } = await params;
+  const { raceId } = await searchParams;
+
+  const supabase = await createClient();
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+
+  const accessToken = session?.access_token;
+  if (!accessToken) {
+    redirect("/login");
+  }
+
+  let event: Event;
+  try {
+    event = await getEvent(id, accessToken);
+  } catch (e) {
+    notFound();
+  }
+
+  const typedEvent = event as Event;
+
+  let races: Race[];
+  try {
+    races = await fetchRaces(id, accessToken);
+  } catch (e) {
+    console.log(e);
+    notFound();
+  }
+
+  const typedRaces = races as Race[] | null;
+
+  const activeRaceId =
+    raceId || (races && races.length > 0 ? races[0].id : null);
+  const activeRace = races?.find((r) => r.id === activeRaceId);
+
+  return (
+    <div className="h-screen flex flex-col overflow-hidden bg-slate-50">
+      <header className="h-14 border-b bg-white px-6 flex items-center justify-between shrink-0">
+        <div className="flex items-center gap-4">
+          <Link
+            href="/"
+            className={buttonVariants({ variant: "outline", size: "sm" })}
+          >
+            ← 戻る
+          </Link>
+          <h1 className="font-bold text-lg">{typedEvent.name}</h1>
+          <span className="text-sm text-muted-foreground bg-slate-100 px-2.5 py-0.5 rounded-full">
+            {typedEvent.location}
+          </span>
+        </div>
+      </header>
+
+      <div className="flex-1 flex overflow-hidden">
+        <aside className="w-[380px] border-r bg-white flex flex-col shrink-0">
+          <div className="p-4 border-b">
+            <h2 className="font-semibold text-sm text-slate-500 uppercase tracking-wider">
+              レース＆エイドステーション
+            </h2>
+            <CreateRaceDialog eventId={typedEvent.id} />
+          </div>
+          <div className="flex-1 overflow-y-auto p-4 space-y-4">
+            {typedRaces && typedRaces.length === 0 ? (
+              <p className="text-sm text-muted-foreground text-center py-8">
+                このイベントにはまだレースが登録されていません。
+              </p>
+            ) : (
+              typedRaces?.map((race) => {
+                const isActive = race.id === activeRaceId;
+
+                return (
+                  <RaceLogisticsAccordion
+                    key={race.id}
+                    race={race}
+                    isActive={isActive}
+                    eventId={typedEvent.id}
+                  />
+                );
+              })
+            )}
+          </div>
+        </aside>
+
+        <main className="flex-1 relative bg-slate-100 flex flex-col overflow-hidden">
+          {activeRace ? (
+            <ClientRaceMap race={activeRace} />
+          ) : (
+            <div className="flex-1 flex items-center justify-center text-center space-y-2">
+              <p className="text-sm font-medium text-slate-500">
+                地図を表示するレースを選択してください。
+              </p>
+            </div>
+          )}
+        </main>
+      </div>
+    </div>
+  );
+}
