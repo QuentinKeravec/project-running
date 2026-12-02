@@ -1,0 +1,12 @@
+# Node
+**/node_modules/
+**/.next/
+
+# Python
+**/__pycache__/
+**/.venv/
+**/*.pyc
+
+# Env files
+**/.env
+**/.env.local
