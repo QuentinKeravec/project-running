@@ -7,15 +7,25 @@ import {
   CreateRaceInput,
   CreateRacePayload,
 } from "@/lib/schemas/race";
+import { deleteRace } from "@/lib/api/races";
 
 export async function updateRaceRouteGeometryAction(
   data: Race["route_geometry"],
   raceId: string,
   accessToken: string,
 ) {
-  const updatedRace = await updateRaceRouteGeometry(data, raceId, accessToken);
-  revalidatePath(`/events/${updatedRace.event_id}`);
-  return updatedRace;
+  try {
+    const updatedRace = await updateRaceRouteGeometry(
+      data,
+      raceId,
+      accessToken,
+    );
+    revalidatePath(`/events/${updatedRace.event_id}`);
+    return updatedRace;
+  } catch (err) {
+    console.error("updateRaceRouteGeometryAction error:", err);
+    throw err;
+  }
 }
 
 export async function createRaceAction(
@@ -23,19 +33,26 @@ export async function createRaceAction(
   data: CreateRaceInput,
   accessToken: string,
 ) {
-  const payload: CreateRacePayload = {
-    ...data,
-    event_id: eventId,
-    start_time: new Date(data.start_time).toISOString(),
-    max_participants: data.max_participants || null,
-  };
-
   try {
-    const newRace = await createRace(eventId, payload, accessToken);
+    const newRace = await createRace(eventId, data, accessToken);
     revalidatePath(`/events/${newRace.event_id}`);
     return newRace;
   } catch (err) {
     console.error("createRaceAction error:", err);
+    throw err;
+  }
+}
+
+export async function deleteRaceAction(
+  eventId: string,
+  raceId: string,
+  accessToken: string,
+) {
+  try {
+    await deleteRace(raceId, accessToken);
+    revalidatePath(`/events/${eventId}`);
+  } catch (err) {
+    console.error("deleteRaceAction error:", err);
     throw err;
   }
 }

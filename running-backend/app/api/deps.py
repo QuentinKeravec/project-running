@@ -2,8 +2,12 @@ import os
 from uuid import UUID
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from models.race import Race
 import jwt
 from jwt import PyJWKClient
+from typing import Annotated
+from sqlmodel import Session
+from db.session import get_session
 
 security = HTTPBearer()
 
@@ -37,3 +41,17 @@ def get_current_user_id(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Jeton d'authentification invalide ou expiré",
         ) from exc
+
+def get_race_or_404(
+    race_id: UUID,
+    session: Session = Depends(get_session),
+) -> Race:
+    race = session.get(Race, race_id)
+    if not race:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="レースが見つかりません",
+        )
+    return race
+
+RaceDep = Annotated[Race, Depends(get_race_or_404)]

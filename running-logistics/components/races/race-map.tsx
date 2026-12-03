@@ -13,7 +13,6 @@ import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
-import { Checkpoint } from "@/types/index";
 import RouteAutoZoom from "@/components/auto-zoom";
 import { CheckpointSheet } from "@/components/checkpoint-sheet";
 import { useForm } from "react-hook-form";
@@ -21,9 +20,11 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import {
   createCheckpointSchema,
   CheckpointFormValues,
+  type Checkpoint,
 } from "@/lib/schemas/checkpoint";
 import { useRouter } from "next/navigation";
 import { updateRaceRouteGeometryAction } from "@/app/actions/races";
+import { fetchCheckpoints } from "@/lib/api/checkpoints";
 
 const defaultIcon = L.icon({
   iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
@@ -102,8 +103,28 @@ export function RaceMap({ race }: RaceMapProps) {
 
   useEffect(() => {
     async function fetchRaceData() {
+      let errorMessage: string | null = null;
+
       setRouteCoords([]);
       setCheckpoints([]);
+
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      if (!session?.access_token) {
+        setErrorMsg(
+          "セッションの有効期限が切れました。再度ログインしてください。",
+        );
+        return;
+      }
+
+      try {
+        const cpData = await fetchCheckpoints(raceId, session.access_token);
+        setCheckpoints(cpData);
+      } catch (err) {
+        errorMessage = err instanceof Error ? err.message : "不明なエラー";
+      }
 
       const { data: raceData } = await supabase
         .from("races")
@@ -113,15 +134,6 @@ export function RaceMap({ race }: RaceMapProps) {
 
       if (raceData?.route_geometry) {
         setRouteCoords(raceData.route_geometry as [number, number][]);
-      }
-
-      const { data: cpData } = await supabase
-        .from("checkpoints")
-        .select("*")
-        .eq("race_id", raceId);
-
-      if (cpData) {
-        setCheckpoints(cpData);
       }
     }
 

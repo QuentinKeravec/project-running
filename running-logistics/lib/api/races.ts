@@ -13,7 +13,7 @@ export async function fetchRaces(
   eventId: string,
   accessToken: string,
 ): Promise<Race[]> {
-  const res = await fetch(`${API_URL}/events/${eventId}/races`, {
+  const res = await fetch(`${API_URL}/events/${eventId}/races/`, {
     headers: {
       Authorization: `Bearer ${accessToken}`,
     },
@@ -53,7 +53,7 @@ export async function updateRaceRouteGeometry(
 
 export async function createRace(
   eventId: string,
-  input: CreateRacePayload,
+  input: CreateRaceInput,
   accessToken: string,
 ): Promise<Race> {
   const validInput = createRaceSchema.parse(input);
@@ -81,4 +81,21 @@ export async function createRace(
 
   const json = await res.json();
   return raceSchema.parse(json);
+}
+
+export async function deleteRace(
+  raceId: string,
+  accessToken: string,
+): Promise<void> {
+  const res = await fetch(`${API_URL}/races/${raceId}`, {
+    method: "DELETE",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+    },
+  });
+
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => "");
+    throw new Error(errorData.detail || "レース削除エラー");
+  }
 }

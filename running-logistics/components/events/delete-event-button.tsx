@@ -51,7 +51,6 @@ export function DeleteEventButton({
       setOpen(false);
     } catch (error) {
       console.error("イベントの削除に失敗しました:", error);
-      alert("イベントの削除に失敗しました。");
     } finally {
       setIsDeleting(false);
     }

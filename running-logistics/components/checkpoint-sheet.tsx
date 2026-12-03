@@ -49,8 +49,6 @@ export function CheckpointSheet({
   const {
     register,
     handleSubmit,
-    setValue,
-    watch,
     formState: { errors },
     reset,
   } = useForm({

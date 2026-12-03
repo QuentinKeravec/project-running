@@ -6,6 +6,7 @@ import { ChevronDown, ChevronUp, MapPin } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { CheckpointItemRelation, CheckpointWithItems } from "@/types/index";
+import { deleteRaceAction } from "@/app/actions/races";
 
 interface RaceLogisticsAccordionProps {
   race: { id: string; name: string; distance_km: number };
@@ -23,6 +24,7 @@ export function RaceLogisticsAccordion({
   const [isOpen, setIsOpen] = useState(false);
   const [checkpoints, setCheckpoints] = useState<CheckpointWithItems[]>([]);
   const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const fetchCheckpoints = async () => {
     setLoading(true);
@@ -99,6 +101,25 @@ export function RaceLogisticsAccordion({
     setIsOpen(!isOpen);
   };
 
+  const deleteRace = async () => {
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+
+    if (!session?.access_token) {
+      setErrorMsg(
+        "セッションの有効期限が切れました。再度ログインしてください。",
+      );
+      return;
+    }
+
+    try {
+      await deleteRaceAction(eventId, race.id, session.access_token);
+    } catch (error) {
+      console.error("レースの削除に失敗しました:", error);
+    }
+  };
+
   const handleCardClick = () => {
     router.push(`/events/${eventId}?raceId=${race.id}`);
   };
@@ -120,19 +141,30 @@ export function RaceLogisticsAccordion({
           </p>
         </div>
 
-        <Button
-          variant="ghost"
-          size="sm"
-          className="text-xs h-7 px-2 text-primary hover:bg-primary/10"
-          onClick={toggleLogistics}
-        >
-          {isOpen ? "閉じる" : "ロジスティクス"}
-          {isOpen ? (
-            <ChevronUp className="w-3.5 h-3.5 ml-1" />
-          ) : (
-            <ChevronDown className="w-3.5 h-3.5 ml-1" />
-          )}
-        </Button>
+        <div className="flex items-center gap-1">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-xs h-7 px-2 text-primary hover:bg-primary/10"
+            onClick={toggleLogistics}
+          >
+            {isOpen ? "閉じる" : "ロジスティクス"}
+            {isOpen ? (
+              <ChevronUp className="w-3.5 h-3.5 ml-1" />
+            ) : (
+              <ChevronDown className="w-3.5 h-3.5 ml-1" />
+            )}
+          </Button>
+
+          <Button
+            variant="destructive"
+            size="sm"
+            className="text-xs h-7 hover:bg-destructive/10"
+            onClick={deleteRace}
+          >
+            削除
+          </Button>
+        </div>
       </div>
 
       {isOpen && (

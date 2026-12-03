@@ -3,9 +3,11 @@ from models.race import Race, RaceRead, RaceRouteGeometryUpdate, RaceCreate
 from models.event import Event, EventMember
 from api.deps import get_current_user_id
 from db.session import get_session
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlmodel import Session, col, select
 from services.event_access import get_event_for_member
+from api.deps import RaceDep
+from models.checkpoint import Checkpoint, CheckpointRead
 
 router = APIRouter(prefix="/races", tags=["races"])
 
@@ -34,18 +36,11 @@ def create_race(
 
 @router.patch("/{race_id}/route-geometry", response_model=RaceRead)
 def update_race_route_geometry(
-    race_id: UUID,
+    race: RaceDep,
     payload: RaceRouteGeometryUpdate,
     session: Session = Depends(get_session),
     user_id: UUID = Depends(get_current_user_id),
 ):
-    race = session.get(Race, race_id)
-    if not race:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="コースが見つかりません"
-        )
-
     get_event_for_member(session, race.event_id, user_id)
 
     race.route_geometry = payload.route_geometry
@@ -64,3 +59,36 @@ def update_race_route_geometry(
         route_geometry=race.route_geometry,
         created_at=race.created_at,
     )
+
+@router.delete("/{race_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_race(race: RaceDep, session: Session = Depends(get_session), user_id: UUID = Depends(get_current_user_id)):
+    get_event_for_member(session, race.event_id, user_id)
+
+    session.delete(race)
+    session.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+@router.get("/{race_id}/checkpoints", response_model=list[CheckpointRead])
+def list_checkpoints(race_id: UUID, session: Session = Depends(get_session)):
+    statement = (
+        select(Checkpoint).
+        where(col(Checkpoint.race_id) == race_id)
+        .order_by(col(Checkpoint.km).asc())
+    )
+
+    rows = session.exec(statement).all()
+
+    return [
+        CheckpointRead(
+            id=checkpoint.id,
+            race_id=checkpoint.race_id,
+            name=checkpoint.name,
+            type=checkpoint.type,
+            km=checkpoint.km,
+            latitude=checkpoint.latitude,
+            longitude=checkpoint.longitude,
+            notes=checkpoint.notes,
+            created_at=checkpoint.created_at,
+        )
+        for checkpoint in rows
+    ]

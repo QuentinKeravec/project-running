@@ -31,16 +31,13 @@ export const createRaceSchema = z.object({
   start_time: z.string().min(1, {
     message: "La date et l'heure de départ sont requises.",
   }),
-  max_participants: z.coerce.number().int().positive().optional().nullable(),
+  max_participants: z.coerce.number().int().positive().nullable(),
 });
 
 export type CreateRaceInput = z.infer<typeof createRaceSchema>;
 
-export type CreateRacePayload = Omit<
-  CreateRaceInput,
-  "start_time" | "max_participants"
-> & {
-  event_id: string;
-  start_time: string;
-  max_participants: number | null;
-};
+export const createRacePayloadSchema = createRaceSchema.extend({
+  event_id: z.uuid(),
+});
+
+export type CreateRacePayload = z.infer<typeof createRacePayloadSchema>;
