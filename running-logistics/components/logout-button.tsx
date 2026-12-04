@@ -13,13 +13,13 @@ export function LogoutButton() {
     const { error } = await supabase.auth.signOut();
 
     if (error) {
-      toast.error("Erreur lors de la déconnexion", {
+      toast.error("ログアウトに失敗しました", {
         description: error.message,
       });
       return;
     }
 
-    toast.success("Déconnecté avec succès");
+    toast.success("ログアウトしました");
 
     router.refresh();
     router.push("/login");

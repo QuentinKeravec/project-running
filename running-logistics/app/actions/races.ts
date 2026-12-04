@@ -2,11 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { updateRaceRouteGeometry, createRace } from "@/lib/api/races";
-import {
-  type Race,
-  CreateRaceInput,
-  CreateRacePayload,
-} from "@/lib/schemas/race";
+import { type Race, CreateRaceInput } from "@/lib/schemas/race";
 import { deleteRace } from "@/lib/api/races";
 
 export async function updateRaceRouteGeometryAction(

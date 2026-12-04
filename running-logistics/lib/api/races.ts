@@ -2,7 +2,7 @@ import {
   raceSchema,
   raceListSchema,
   createRaceSchema,
-  CreateRacePayload,
+  createRacePayloadSchema,
   type CreateRaceInput,
   type Race,
 } from "@/lib/schemas/race";
@@ -56,14 +56,14 @@ export async function createRace(
   input: CreateRaceInput,
   accessToken: string,
 ): Promise<Race> {
-  const validInput = createRaceSchema.parse(input);
-
   const payload = {
-    ...validInput,
+    ...input,
     event_id: eventId,
-    start_time: new Date(validInput.start_time).toISOString(),
-    max_participants: validInput.max_participants || null,
+    start_time: new Date(input.start_time).toISOString(),
+    max_participants: input.max_participants || null,
   };
+
+  const validPayload = createRacePayloadSchema.parse(payload);
 
   const res = await fetch(`${API_URL}/races/`, {
     method: "POST",
@@ -71,7 +71,7 @@ export async function createRace(
       "Content-Type": "application/json",
       Authorization: `Bearer ${accessToken}`,
     },
-    body: JSON.stringify(payload),
+    body: JSON.stringify(validPayload),
   });
 
   if (!res.ok) {

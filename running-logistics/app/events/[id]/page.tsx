@@ -76,17 +76,19 @@ export default async function EventDetailPage({
         </div>
       </header>
 
-      <div className="flex-1 flex overflow-hidden">
-        <aside className="w-[380px] border-r bg-white flex flex-col shrink-0">
-          <div className="p-4 border-b">
-            <h2 className="font-semibold text-sm text-slate-500 uppercase tracking-wider">
+      <div className="flex-1 flex flex-col md:flex-row min-h-0 md:overflow-hidden">
+        <aside className="w-full md:w-90 lg:w-95 max-h-[45vh] md:max-h-none border-b md:border-b-0 md:border-r bg-white flex flex-col md:shrink-0">
+          <div className="p-3 sm:p-4 border-b flex items-center justify-between gap-2 sm:gap-3">
+            <h2 className="font-semibold text-xs sm:text-sm text-slate-500 uppercase tracking-wider truncate">
               レース＆エイドステーション
             </h2>
-            <CreateRaceDialog eventId={typedEvent.id} />
+            <div className="shrink-0">
+              <CreateRaceDialog eventId={typedEvent.id} />
+            </div>
           </div>
-          <div className="flex-1 overflow-y-auto p-4 space-y-4">
+          <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-3 sm:space-y-4">
             {typedRaces && typedRaces.length === 0 ? (
-              <p className="text-sm text-muted-foreground text-center py-8">
+              <p className="text-sm text-muted-foreground text-center py-6 sm:py-8">
                 このイベントにはまだレースが登録されていません。
               </p>
             ) : (
@@ -106,11 +108,11 @@ export default async function EventDetailPage({
           </div>
         </aside>
 
-        <main className="flex-1 relative bg-slate-100 flex flex-col overflow-hidden">
+        <main className="flex-1 min-h-[360px] md:min-h-0 relative bg-slate-100 flex flex-col overflow-hidden">
           {activeRace ? (
             <ClientRaceMap race={activeRace} />
           ) : (
-            <div className="flex-1 flex items-center justify-center text-center space-y-2">
+            <div className="flex-1 flex items-center justify-center text-center p-4 space-y-2">
               <p className="text-sm font-medium text-slate-500">
                 地図を表示するレースを選択してください。
               </p>

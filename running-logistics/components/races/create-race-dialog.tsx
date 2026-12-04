@@ -76,7 +76,7 @@ export function CreateRaceDialog({ eventId }: CreateRaceDialogProps) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-4 py-2 mt-1">
-        + レースを作成
+        レースを作成
       </DialogTrigger>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>

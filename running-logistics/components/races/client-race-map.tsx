@@ -19,6 +19,7 @@ const RaceMap = dynamic(
 interface ClientRaceMapProps {
   race: {
     id: string;
+    event_id: string;
     name: string;
     distance_km: number;
     type: string;

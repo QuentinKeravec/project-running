@@ -20,16 +20,16 @@ export type Race = z.infer<typeof raceSchema>;
 
 export const createRaceSchema = z.object({
   name: z.string().min(3, {
-    message: "Le nom de la course doit contenir au moins 3 caractères.",
+    message: "レース名は3文字以上で入力してください",
   }),
   type: z.string().min(1, {
-    message: "Le type de course est requis.",
+    message: "レース種目を選択してください",
   }),
   distance_km: z.coerce.number().min(0.1, {
-    message: "La distance doit être supérieure à 0",
+    message: "距離は0.1km以上で入力してください",
   }),
   start_time: z.string().min(1, {
-    message: "La date et l'heure de départ sont requises.",
+    message: "スタート日時を選択してください",
   }),
   max_participants: z.coerce.number().int().positive().nullable(),
 });
@@ -39,5 +39,3 @@ export type CreateRaceInput = z.infer<typeof createRaceSchema>;
 export const createRacePayloadSchema = createRaceSchema.extend({
   event_id: z.uuid(),
 });
-
-export type CreateRacePayload = z.infer<typeof createRacePayloadSchema>;

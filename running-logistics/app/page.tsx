@@ -41,8 +41,8 @@ export default async function DashboardPage() {
       <header className="border-b bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between">
           <div>
-            <h1 className="text-xl font-bold tracking-tight">
-              イベントロジスティクス
+            <h1 className="text-xl font-semibold tracking-tight">
+              RunningLogistics
             </h1>
             <p className="text-sm text-muted-foreground">
               レースとエイドステーションの管理

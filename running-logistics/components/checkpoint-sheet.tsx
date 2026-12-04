@@ -119,7 +119,7 @@ export function CheckpointSheet({
     if (payload.length > 0) {
       const { error } = await supabase.from("checkpoint_items").insert(payload);
       if (error) {
-        toast.error("Erreur lors de la sauvegarde");
+        toast.error("保存に失敗しました");
         return;
       }
     }
@@ -140,9 +140,9 @@ export function CheckpointSheet({
       .single();
 
     if (error) {
-      toast.error("Erreur lors de la création");
+      toast.error("作成に失敗しました");
     } else {
-      toast.success("Article créé avec succès !");
+      toast.success("アイテムを作成しました！");
       setCatalogItems((prev) => [...prev, newItem]);
       reset();
     }
@@ -182,16 +182,13 @@ export function CheckpointSheet({
               </p>
               <div className="space-y-2">
                 <Input
-                  placeholder="Nom de l'article (ex: Gels énergétiques)"
+                  placeholder="品名・アイテム名（例：エナジージェル）"
                   {...register("name")}
                   required
                   className="h-8 text-sm bg-white"
                 />
                 <Combobox items={categories}>
-                  <ComboboxInput
-                    placeholder="Sélectionner une catégorie"
-                    showClear
-                  />
+                  <ComboboxInput placeholder="カテゴリーを選択" showClear />
                   <ComboboxContent>
                     <ComboboxEmpty>エイド用品がありません。</ComboboxEmpty>
                     <ComboboxList>
@@ -207,7 +204,7 @@ export function CheckpointSheet({
                   <Input
                     type="number"
                     step="0.01"
-                    placeholder="Prix (€)"
+                    placeholder="単価 (円)"
                     {...register("unit_price")}
                     className="h-8 text-sm bg-white"
                   />

@@ -1,13 +1,12 @@
 from uuid import UUID
 from models.race import Race, RaceRead, RaceRouteGeometryUpdate, RaceCreate
-from models.event import Event, EventMember
 from api.deps import get_current_user_id
 from db.session import get_session
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlmodel import Session, col, select
 from services.event_access import get_event_for_member
 from api.deps import RaceDep
-from models.checkpoint import Checkpoint, CheckpointRead
+from models.checkpoint import Checkpoint, CheckpointRead, CheckpointCreate
 
 router = APIRouter(prefix="/races", tags=["races"])
 
@@ -92,3 +91,33 @@ def list_checkpoints(race_id: UUID, session: Session = Depends(get_session)):
         )
         for checkpoint in rows
     ]
+
+@router.post("/{race_id}/checkpoints", response_model=CheckpointRead)
+def createCheckpoint(
+    payload: CheckpointCreate,
+    race_id: UUID,
+    session: Session = Depends(get_session),
+    user_id: UUID = Depends(get_current_user_id)
+):
+    race = session.get(Race, race_id)
+    if not race:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Race not found")
+
+    get_event_for_member(session, race.event_id, user_id)
+    
+    checkpoint = Checkpoint.model_validate(payload)
+    session.add(checkpoint)
+    session.commit()
+    session.refresh(checkpoint)
+
+    return CheckpointRead(
+        id=checkpoint.id,
+        race_id=checkpoint.race_id,
+        name=checkpoint.name,
+        type=checkpoint.type,
+        km=checkpoint.km,
+        latitude=checkpoint.latitude,
+        longitude=checkpoint.longitude,
+        notes=checkpoint.notes,
+        created_at=checkpoint.created_at,
+    )

@@ -10,10 +10,10 @@ class CheckpointBase(SQLModel):
     type: str
     km: float
     latitude: Decimal = Field(
-        sa_column=Column(Numeric(6, 2), nullable=False)
+        sa_column=Column(Numeric(10, 7), nullable=False)
     )
     longitude: Decimal = Field(
-        sa_column=Column(Numeric(6, 2), nullable=False)
+        sa_column=Column(Numeric(10, 7), nullable=False)
     )
     notes: str | None = None
 

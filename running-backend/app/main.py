@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from api.routes import events, races
+from api.routes import events, races, checkpoints
 from core.config import ALLOWED_ORIGINS
 
 app = FastAPI(title="Running Logistics API")
@@ -19,3 +19,4 @@ def healthcheck():
 
 app.include_router(events.router)
 app.include_router(races.router)
+app.include_router(checkpoints.router)

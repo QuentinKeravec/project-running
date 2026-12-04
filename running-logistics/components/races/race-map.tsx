@@ -19,12 +19,18 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   createCheckpointSchema,
-  CheckpointFormValues,
+  CreateCheckpointInput,
   type Checkpoint,
 } from "@/lib/schemas/checkpoint";
 import { useRouter } from "next/navigation";
 import { updateRaceRouteGeometryAction } from "@/app/actions/races";
 import { fetchCheckpoints } from "@/lib/api/checkpoints";
+import {
+  createCheckpointAction,
+  deleteCheckpointAction,
+} from "@/app/actions/checkpoints";
+import { CreateCheckpointExtra } from "@/types";
+import { access } from "fs";
 
 const defaultIcon = L.icon({
   iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
@@ -40,6 +46,7 @@ const defaultIcon = L.icon({
 interface RaceMapProps {
   race: {
     id: string;
+    event_id: string;
     name: string;
     distance_km: number;
     type: string;
@@ -69,7 +76,6 @@ function MapEventsHandler({
 
 export function RaceMap({ race }: RaceMapProps) {
   const raceId = race.id;
-  const raceName = race.name;
   const supabase = createClient();
   const fukuokaCenter: [number, number] = [33.5902, 130.4017];
 
@@ -77,7 +83,6 @@ export function RaceMap({ race }: RaceMapProps) {
   const [checkpoints, setCheckpoints] = useState<Checkpoint[]>([]);
   const [mode, setMode] = useState<"view" | "draw" | "checkpoint">("view");
 
-  // États temporaires pour la création d'un ravito au clic
   const [pendingCpPos, setPendingCpPos] = useState<[number, number] | null>(
     null,
   );
@@ -161,7 +166,7 @@ export function RaceMap({ race }: RaceMapProps) {
         raceId,
         session.access_token,
       );
-      toast.success("Tracé sauvegardé avec succès !", {
+      toast.success("ルートを保存しました！", {
         style: {
           background: "#d1fae5",
           color: "#065f46",
@@ -171,7 +176,7 @@ export function RaceMap({ race }: RaceMapProps) {
       setMode("view");
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "不明なエラー");
-      toast.error("Erreur lors de la sauvegarde du tracé", {
+      toast.error("ルートの保存に失敗しました", {
         style: {
           background: "red",
           color: "#065f46",
@@ -183,29 +188,51 @@ export function RaceMap({ race }: RaceMapProps) {
     }
   };
 
-  const onSubmit = async (values: CheckpointFormValues) => {
+  const onSubmit = async (values: CreateCheckpointInput) => {
     if (!pendingCpPos) return;
 
     setLoading(true);
-    const { data, error } = await supabase
-      .from("checkpoints")
-      .insert({
-        race_id: raceId,
-        name: values.name,
-        type: values.type,
-        km: values.km || 0,
-        latitude: pendingCpPos[0],
-        longitude: pendingCpPos[1],
-      })
-      .select();
 
-    setLoading(false);
-    if (error) {
-      console.error("Erreur Supabase détaillée :", error);
-    } else if (data) {
-      setCheckpoints([...checkpoints, data[0]]);
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+
+    if (!session?.access_token) {
+      setErrorMsg(
+        "セッションの有効期限が切れました。再度ログインしてください。",
+      );
+      setLoading(false);
+      return;
+    }
+
+    const extra: CreateCheckpointExtra = {
+      latitude: pendingCpPos[0],
+      longitude: pendingCpPos[1],
+      notes: null,
+    };
+
+    try {
+      const newCheckpoint = await createCheckpointAction(
+        race.event_id,
+        values,
+        extra,
+        raceId,
+        session.access_token,
+      );
+      setCheckpoints([...checkpoints, newCheckpoint]);
       setPendingCpPos(null);
       setMode("view");
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "不明なエラー");
+      toast.error("エイドの保存に失敗しました", {
+        style: {
+          background: "red",
+          color: "#065f46",
+          border: "1px solid #34d399",
+        },
+      });
+    } finally {
+      setLoading(false);
 
       router.refresh();
       window.dispatchEvent(new CustomEvent("refresh-logistics"));
@@ -213,19 +240,33 @@ export function RaceMap({ race }: RaceMapProps) {
   };
 
   const handleDeleteCheckpoint = async (checkpointId: string) => {
-    const { error } = await supabase
-      .from("checkpoints")
-      .delete()
-      .eq("id", checkpointId);
+    let errorMessage: string | null = null;
 
-    if (error) {
-      console.error(error);
-    } else {
-      setCheckpoints((prev) => prev.filter((p) => p.id !== checkpointId));
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
 
-      router.refresh();
-      window.dispatchEvent(new CustomEvent("refresh-logistics"));
+    if (!session?.access_token) {
+      setErrorMsg(
+        "セッションの有効期限が切れました。再度ログインしてください。",
+      );
+      setLoading(false);
+      return;
     }
+
+    try {
+      await deleteCheckpointAction(
+        race.event_id,
+        checkpointId,
+        session.access_token,
+      );
+      setCheckpoints((prev) => prev.filter((p) => p.id !== checkpointId));
+    } catch (err) {
+      errorMessage = err instanceof Error ? err.message : "不明なエラー";
+    }
+
+    router.refresh();
+    window.dispatchEvent(new CustomEvent("refresh-logistics"));
   };
 
   const openCheckpointDetails = (checkpoint: Checkpoint) => {
@@ -352,7 +393,7 @@ export function RaceMap({ race }: RaceMapProps) {
                     {cp.type}
                   </span>
                   <h4 className="font-bold text-slate-900 text-sm mt-1">
-                    {cp.name} - Kilomètre {cp.km}
+                    {cp.name} - キロ {cp.km}
                   </h4>
                   <p className="text-xs text-slate-600"></p>
                 </div>
@@ -390,7 +431,7 @@ export function RaceMap({ race }: RaceMapProps) {
                 <input
                   type="text"
                   required
-                  placeholder="ex: Ravito Ōhori Park"
+                  placeholder="大濠公園エイド"
                   {...register("name")}
                   className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
@@ -413,12 +454,12 @@ export function RaceMap({ race }: RaceMapProps) {
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    キロメートル (km)
+                    キロメートル
                   </label>
                   <input
                     type="number"
                     step="0.1"
-                    placeholder="ex: 10.5"
+                    placeholder="例: 10.5"
                     {...register("km")}
                     className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />

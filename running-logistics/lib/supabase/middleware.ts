@@ -29,12 +29,10 @@ export async function updateSession(request: NextRequest) {
     },
   );
 
-  // Rafraîchit le jeton de session si besoin
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  // Protection de route : redirection vers /login si non connecté
   const isLoginPage = request.nextUrl.pathname.startsWith("/login");
 
   if (!user && !isLoginPage) {
@@ -43,7 +41,6 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  // Redirection vers / si déjà connecté et sur /login
   if (user && isLoginPage) {
     const url = request.nextUrl.clone();
     url.pathname = "/";

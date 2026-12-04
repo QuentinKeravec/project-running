@@ -15,15 +15,14 @@ export type Event = z.infer<typeof eventSchema>;
 
 export const createEventSchema = z.object({
   name: z.string().min(2, {
-    message: "Le nom de l'événement doit contenir au moins 2 caractères.",
+    message: "イベント名は2文字以上で入力してください",
   }),
   location: z.string().min(2, {
-    message: "Le lieu/commune est requis (ex: Fouesnant).",
+    message: "開催地・場所を入力してください",
   }),
   start_date: z.string().min(1, {
-    message: "La date de début est requise.",
+    message: "開始日を選択してください",
   }),
   end_date: z.string().optional(),
 });
-
 export type CreateEventInput = z.infer<typeof createEventSchema>;

@@ -57,3 +57,9 @@ export interface Category {
   description: string;
   created_at: string;
 }
+
+export interface CreateCheckpointExtra {
+  latitude: number;
+  longitude: number;
+  notes?: string | null;
+}

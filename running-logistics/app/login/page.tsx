@@ -22,11 +22,11 @@ import { toast } from "sonner";
 const authSchema = z.object({
   email: z
     .string()
-    .min(1, { message: "L'email est requis" })
-    .pipe(z.email({ message: "Adresse email invalide" })),
+    .min(1, { message: "メールアドレスを入力してください" })
+    .pipe(z.email({ message: "有効なメールアドレスを入力してください" })),
   password: z
     .string()
-    .min(6, { message: "Le mot de passe doit contenir au moins 6 caractères" }),
+    .min(6, { message: "パスワードは6文字以上で入力してください" }),
 });
 
 type AuthFormValues = z.infer<typeof authSchema>;
@@ -65,7 +65,7 @@ export default function LoginPage() {
     if (error) {
       setErrorMsg(error.message);
     } else {
-      toast.success("Connecté avec succès");
+      toast.success("ログインしました");
       router.push("/");
       router.refresh();
     }
@@ -98,10 +98,10 @@ export default function LoginPage() {
       <Card className="w-full max-w-md shadow-md">
         <CardHeader className="space-y-1">
           <CardTitle className="text-2xl font-bold text-center">
-            Logistique Événements
+            RunningLogistics
           </CardTitle>
           <CardDescription className="text-center">
-            Connectez-vous pour gérer vos courses et ravitaillements
+            ログインしてレースとエイドを管理
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -113,11 +113,11 @@ export default function LoginPage() {
 
           <form onSubmit={handleSubmit(onLogin)} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">メールアドレス</Label>
               <Input
                 id="email"
                 type="email"
-                placeholder="nom@exemple.com"
+                placeholder="name@example.com"
                 {...register("email")}
               />
               {errors.email && (
@@ -128,7 +128,7 @@ export default function LoginPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="password">Mot de passe</Label>
+              <Label htmlFor="password">パスワード</Label>
               <Input id="password" type="password" {...register("password")} />
               {errors.password && (
                 <p className="text-sm font-medium text-destructive">
@@ -136,7 +136,7 @@ export default function LoginPage() {
                 </p>
               )}
               <Button type="submit" disabled={loading} className="w-full">
-                {loading ? "Connexion..." : "Se connecter"}
+                {loading ? "ログイン処理中…" : "ログイン"}
               </Button>
               <Button
                 type="button"
@@ -145,7 +145,7 @@ export default function LoginPage() {
                 onClick={onSignUp}
                 className="w-full"
               >
-                S'inscrire
+                登録
               </Button>
             </div>
           </form>

@@ -17,14 +17,21 @@ export type Checkpoint = z.infer<typeof checkpointSchema>;
 
 export const createCheckpointSchema = z.object({
   name: z.string().min(2, {
-    message: "Le nom du ravitaillement doit contenir au moins 2 caractères.",
+    message: "エイド名は2文字以上で入力してください",
   }),
   type: z.string().min(2, {
-    message: "Le type du ravitaillement doit contenir au moins 2 caractères.",
+    message: "タイプは2文字以上で入力してください",
   }),
   km: z.coerce.number().min(0, {
-    message: "La distance doit être supérieure à 0",
+    message: "距離は0以上の数値で入力してください",
   }),
 });
 
-export type CheckpointFormValues = z.infer<typeof createCheckpointSchema>;
+export type CreateCheckpointInput = z.infer<typeof createCheckpointSchema>;
+
+export const createCheckpointPayloadSchema = createCheckpointSchema.extend({
+  race_id: z.uuid(),
+  latitude: z.coerce.number(),
+  longitude: z.coerce.number(),
+  notes: z.string().nullable().optional(),
+});
