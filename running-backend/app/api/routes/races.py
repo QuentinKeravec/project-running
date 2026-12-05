@@ -1,5 +1,5 @@
 from uuid import UUID
-from models.race import Race, RaceRead, RaceRouteGeometryUpdate, RaceCreate
+from models.race import Race, RaceRead, RaceRouteGeometry, RaceCreate
 from api.deps import get_current_user_id
 from db.session import get_session
 from fastapi import APIRouter, Depends, HTTPException, Response, status
@@ -14,7 +14,6 @@ router = APIRouter(prefix="/races", tags=["races"])
 def create_race(
     payload: RaceCreate,
     session: Session = Depends(get_session),
-    user_id: UUID = Depends(get_current_user_id),
 ):
     race = Race.model_validate(payload)
     session.add(race)
@@ -36,7 +35,7 @@ def create_race(
 @router.patch("/{race_id}/route-geometry", response_model=RaceRead)
 def update_race_route_geometry(
     race: RaceDep,
-    payload: RaceRouteGeometryUpdate,
+    payload: RaceRouteGeometry,
     session: Session = Depends(get_session),
     user_id: UUID = Depends(get_current_user_id),
 ):
@@ -63,15 +62,15 @@ def update_race_route_geometry(
 def delete_race(race: RaceDep, session: Session = Depends(get_session), user_id: UUID = Depends(get_current_user_id)):
     get_event_for_member(session, race.event_id, user_id)
 
-    session.delete(race)
+    session.delete()
     session.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 @router.get("/{race_id}/checkpoints", response_model=list[CheckpointRead])
-def list_checkpoints(race_id: UUID, session: Session = Depends(get_session)):
+def list_checkpoints(race: RaceDep, session: Session = Depends(get_session)):
     statement = (
         select(Checkpoint).
-        where(col(Checkpoint.race_id) == race_id)
+        where(col(Checkpoint.race_id) == race.id)
         .order_by(col(Checkpoint.km).asc())
     )
 
@@ -95,14 +94,10 @@ def list_checkpoints(race_id: UUID, session: Session = Depends(get_session)):
 @router.post("/{race_id}/checkpoints", response_model=CheckpointRead)
 def createCheckpoint(
     payload: CheckpointCreate,
-    race_id: UUID,
+    race: RaceDep,
     session: Session = Depends(get_session),
     user_id: UUID = Depends(get_current_user_id)
 ):
-    race = session.get(Race, race_id)
-    if not race:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Race not found")
-
     get_event_for_member(session, race.event_id, user_id)
     
     checkpoint = Checkpoint.model_validate(payload)
@@ -120,4 +115,12 @@ def createCheckpoint(
         longitude=checkpoint.longitude,
         notes=checkpoint.notes,
         created_at=checkpoint.created_at,
+    )
+
+@router.get("/{race_id}/route-geometry", response_model=RaceRouteGeometry)
+def getRaceRouteGeometry(race: RaceDep, session: Session = Depends(get_session), user_id: UUID = Depends(get_current_user_id)):
+    get_event_for_member(session, race.event_id, user_id)
+
+    return RaceRouteGeometry(
+        route_geometry=race.route_geometry
     )

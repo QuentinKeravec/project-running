@@ -31,6 +31,8 @@ import {
 } from "@/app/actions/checkpoints";
 import { CreateCheckpointExtra } from "@/types";
 import { access } from "fs";
+import { getRouteGeometry } from "@/lib/api/races";
+import { getClientToken } from "@/lib/supabase/get-client-token";
 
 const defaultIcon = L.icon({
   iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
@@ -107,65 +109,47 @@ export function RaceMap({ race }: RaceMapProps) {
   });
 
   useEffect(() => {
-    async function fetchRaceData() {
-      let errorMessage: string | null = null;
+    let cancelled = false;
 
+    async function fetchRaceData() {
+      setErrorMsg(null);
       setRouteCoords([]);
       setCheckpoints([]);
 
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-
-      if (!session?.access_token) {
-        setErrorMsg(
-          "セッションの有効期限が切れました。再度ログインしてください。",
-        );
-        return;
-      }
+      const token = await getClientToken();
 
       try {
-        const cpData = await fetchCheckpoints(raceId, session.access_token);
+        const [cpData, raceData] = await Promise.all([
+          fetchCheckpoints(raceId, token),
+          getRouteGeometry(raceId, token),
+        ]);
+
+        if (cancelled) return;
+
         setCheckpoints(cpData);
+        setRouteCoords(raceData?.route_geometry ?? []);
       } catch (err) {
-        errorMessage = err instanceof Error ? err.message : "不明なエラー";
-      }
+        if (cancelled) return;
 
-      const { data: raceData } = await supabase
-        .from("races")
-        .select("route_geometry")
-        .eq("id", raceId)
-        .single();
-
-      if (raceData?.route_geometry) {
-        setRouteCoords(raceData.route_geometry as [number, number][]);
+        const message = err instanceof Error ? err.message : "不明なエラー";
+        setErrorMsg(message);
       }
     }
 
     fetchRaceData();
-  }, [raceId, supabase]);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [raceId]);
 
   const saveRoute = async () => {
     setLoading(true);
 
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-
-    if (!session?.access_token) {
-      setErrorMsg(
-        "セッションの有効期限が切れました。再度ログインしてください。",
-      );
-      setLoading(false);
-      return;
-    }
+    const token = await getClientToken();
 
     try {
-      await updateRaceRouteGeometryAction(
-        routeCoords,
-        raceId,
-        session.access_token,
-      );
+      await updateRaceRouteGeometryAction(routeCoords, raceId, token);
       toast.success("ルートを保存しました！", {
         style: {
           background: "#d1fae5",
@@ -193,17 +177,7 @@ export function RaceMap({ race }: RaceMapProps) {
 
     setLoading(true);
 
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-
-    if (!session?.access_token) {
-      setErrorMsg(
-        "セッションの有効期限が切れました。再度ログインしてください。",
-      );
-      setLoading(false);
-      return;
-    }
+    const token = await getClientToken();
 
     const extra: CreateCheckpointExtra = {
       latitude: pendingCpPos[0],
@@ -217,7 +191,7 @@ export function RaceMap({ race }: RaceMapProps) {
         values,
         extra,
         raceId,
-        session.access_token,
+        token,
       );
       setCheckpoints([...checkpoints, newCheckpoint]);
       setPendingCpPos(null);
@@ -240,29 +214,16 @@ export function RaceMap({ race }: RaceMapProps) {
   };
 
   const handleDeleteCheckpoint = async (checkpointId: string) => {
-    let errorMessage: string | null = null;
+    setErrorMsg(null);
 
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-
-    if (!session?.access_token) {
-      setErrorMsg(
-        "セッションの有効期限が切れました。再度ログインしてください。",
-      );
-      setLoading(false);
-      return;
-    }
+    const token = await getClientToken();
 
     try {
-      await deleteCheckpointAction(
-        race.event_id,
-        checkpointId,
-        session.access_token,
-      );
+      await deleteCheckpointAction(race.event_id, checkpointId, token);
       setCheckpoints((prev) => prev.filter((p) => p.id !== checkpointId));
     } catch (err) {
-      errorMessage = err instanceof Error ? err.message : "不明なエラー";
+      const message = err instanceof Error ? err.message : "不明なエラー";
+      setErrorMsg(message);
     }
 
     router.refresh();

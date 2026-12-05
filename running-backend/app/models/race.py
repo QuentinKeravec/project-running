@@ -30,5 +30,5 @@ class RaceRead(RaceBase):
    id: UUID
    created_at: datetime
 
-class RaceRouteGeometryUpdate(BaseModel):
+class RaceRouteGeometry(BaseModel):
    route_geometry: list[list[float]] | None = None

@@ -39,3 +39,12 @@ export type CreateRaceInput = z.infer<typeof createRaceSchema>;
 export const createRacePayloadSchema = createRaceSchema.extend({
   event_id: z.uuid(),
 });
+
+export const RaceRouteGeometrySchema = z.object({
+  route_geometry: z
+    .array(z.tuple([z.number(), z.number()]))
+    .nullable()
+    .optional(),
+});
+
+export type RaceRouteGeometry = z.infer<typeof RaceRouteGeometrySchema>;

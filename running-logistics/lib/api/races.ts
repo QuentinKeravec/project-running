@@ -1,10 +1,11 @@
 import {
   raceSchema,
   raceListSchema,
-  createRaceSchema,
   createRacePayloadSchema,
   type CreateRaceInput,
   type Race,
+  RaceRouteGeometrySchema,
+  RaceRouteGeometry,
 } from "@/lib/schemas/race";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
@@ -98,4 +99,24 @@ export async function deleteRace(
     const errorData = await res.json().catch(() => "");
     throw new Error(errorData.detail || "レース削除エラー");
   }
+}
+
+export async function getRouteGeometry(
+  raceId: string,
+  accessToken: string,
+): Promise<RaceRouteGeometry> {
+  const res = await fetch(`${API_URL}/races/${raceId}/route-geometry`, {
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+    },
+    cache: "no-store",
+  });
+
+  if (!res.ok) {
+    const body = await res.text().catch(() => "");
+    throw new Error(`イベントをロードできません (${res.status}): ${body}`);
+  }
+
+  const json = await res.json();
+  return RaceRouteGeometrySchema.parse(json);
 }
