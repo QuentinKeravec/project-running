@@ -13,25 +13,22 @@ import { LogoutButton } from "@/components/logout-button";
 import { fetchEvents } from "@/lib/api/events";
 import type { Event } from "@/lib/schemas/event";
 import { DeleteEventButton } from "@/components/events/delete-event-button";
-import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
+import { getServerToken } from "@/lib/supabase/get-server-token";
 
 export default async function DashboardPage() {
   let events: Event[] = [];
   let errorMessage: string | null = null;
 
-  const supabase = await createClient();
-  const {
-    data: { session },
-  } = await supabase.auth.getSession();
-
-  const accessToken = session?.access_token;
-  if (!accessToken) {
+  let token: string;
+  try {
+    token = await getServerToken();
+  } catch {
     redirect("/login");
   }
 
   try {
-    events = await fetchEvents(accessToken);
+    events = await fetchEvents(token);
   } catch (err) {
     errorMessage = err instanceof Error ? err.message : "不明なエラー";
   }
