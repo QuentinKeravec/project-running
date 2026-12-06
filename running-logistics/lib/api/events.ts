@@ -5,9 +5,7 @@ import {
   type CreateEventInput,
   type Event,
 } from "@/lib/schemas/event";
-import { ApiError, apiFetchWithToken, apiFetch } from "@/lib/api/client";
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
+import { ApiError, apiFetchWithToken } from "@/lib/api/client";
 
 export async function fetchEvents(accessToken: string): Promise<Event[]> {
   try {

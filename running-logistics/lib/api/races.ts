@@ -7,7 +7,7 @@ import {
   RaceRouteGeometrySchema,
   RaceRouteGeometry,
 } from "@/lib/schemas/race";
-import { ApiError, apiFetchWithToken } from "./client";
+import { ApiError, apiFetchWithToken } from "@/lib/api/client";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
 
@@ -35,23 +35,22 @@ export async function updateRaceRouteGeometry(
   raceId: string,
   accessToken: string,
 ): Promise<Race> {
-  const res = await fetch(`${API_URL}/races/${raceId}/route-geometry`, {
-    method: "PATCH",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${accessToken}`,
-    },
-    body: JSON.stringify({ route_geometry: routeGeometry }),
-    cache: "no-store",
-  });
-
-  if (!res.ok) {
-    const errorData = await res.json().catch(() => "");
-    throw new Error(errorData.detail || "ルートを更新できません");
+  try {
+    return await apiFetchWithToken<Race>(
+      `/races/${raceId}/route-geometry`,
+      accessToken,
+      {
+        method: "PATCH",
+        body: JSON.stringify({ route_geometry: routeGeometry }),
+      },
+      raceSchema,
+    );
+  } catch (err) {
+    if (err instanceof ApiError) {
+      throw new ApiError(err.status, `ルートを更新できません (${err.status})`);
+    }
+    throw err;
   }
-
-  const json = await res.json();
-  return raceSchema.parse(json);
 }
 
 export async function createRace(
