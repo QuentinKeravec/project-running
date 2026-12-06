@@ -2,10 +2,8 @@
 
 import { createRaceSchema, CreateRaceInput } from "@/lib/schemas/race";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { createClient } from "@/lib/supabase/client";
 import {
   Dialog,
   DialogContent,
@@ -28,9 +26,6 @@ export function CreateRaceDialog({ eventId }: CreateRaceDialogProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const router = useRouter();
-  const supabase = createClient();
-
   const {
     register,
     handleSubmit,
@@ -50,20 +45,8 @@ export function CreateRaceDialog({ eventId }: CreateRaceDialogProps) {
   const onSubmit = async (values: CreateRaceInput) => {
     setIsLoading(true);
 
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-
-    if (!session || !session.user) {
-      setErrorMsg(
-        "セッションの有効期限が切れました。再度ログインしてください。",
-      );
-      setIsLoading(false);
-      return;
-    }
-
     try {
-      await createRaceAction(eventId, values, session.access_token);
+      await createRaceAction(eventId, values);
       reset();
       setOpen(false);
     } catch (err) {
@@ -78,7 +61,7 @@ export function CreateRaceDialog({ eventId }: CreateRaceDialogProps) {
       <DialogTrigger className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-4 py-2 mt-1">
         レースを作成
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-106.25">
         <DialogHeader>
           <DialogTitle>新規レース</DialogTitle>
           <DialogDescription>

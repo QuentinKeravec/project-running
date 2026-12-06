@@ -24,13 +24,9 @@ export async function updateRaceRouteGeometryAction(
   }
 }
 
-export async function createRaceAction(
-  eventId: string,
-  data: CreateRaceInput,
-  accessToken: string,
-) {
+export async function createRaceAction(eventId: string, data: CreateRaceInput) {
   try {
-    const newRace = await createRace(eventId, data, accessToken);
+    const newRace = await createRace(eventId, data, await getServerToken());
     revalidatePath(`/events/${newRace.event_id}`);
     return newRace;
   } catch (err) {

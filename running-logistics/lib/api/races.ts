@@ -67,22 +67,22 @@ export async function createRace(
 
   const validPayload = createRacePayloadSchema.parse(payload);
 
-  const res = await fetch(`${API_URL}/races/`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${accessToken}`,
-    },
-    body: JSON.stringify(validPayload),
-  });
-
-  if (!res.ok) {
-    const errorData = await res.json().catch(() => "");
-    throw new Error(errorData.detail || "レース作成エラー");
+  try {
+    return await apiFetchWithToken<Race>(
+      `/races/`,
+      accessToken,
+      {
+        method: "POST",
+        body: JSON.stringify(validPayload),
+      },
+      raceSchema,
+    );
+  } catch (err) {
+    if (err instanceof ApiError) {
+      throw new ApiError(err.status, `レース作成エラー (${err.status})`);
+    }
+    throw err;
   }
-
-  const json = await res.json();
-  return raceSchema.parse(json);
 }
 
 export async function deleteRace(
