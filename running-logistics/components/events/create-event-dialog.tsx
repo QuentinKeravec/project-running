@@ -1,9 +1,7 @@
 "use client";
 
 import { createEventSchema, CreateEventInput } from "@/lib/schemas/event";
-import { createClient } from "@/lib/supabase/client";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 
@@ -25,9 +23,6 @@ export function CreateEventDialog() {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const router = useRouter();
-  const supabase = createClient();
-
   const {
     register,
     handleSubmit,
@@ -46,20 +41,8 @@ export function CreateEventDialog() {
   const onSubmit = async (values: CreateEventInput) => {
     setIsLoading(true);
 
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-
-    if (!session?.access_token) {
-      setErrorMsg(
-        "セッションの有効期限が切れました。再度ログインしてください。",
-      );
-      setIsLoading(false);
-      return;
-    }
-
     try {
-      await createEventAction(values, session.access_token);
+      await createEventAction(values);
       reset();
       setOpen(false);
     } catch (err) {
@@ -74,7 +57,7 @@ export function CreateEventDialog() {
       <DialogTrigger className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground shadow hover:bg-primary/90 h-9 px-4 py-2">
         イベントを作成
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-106.25">
         <DialogHeader>
           <DialogTitle>新規スポーツイベント</DialogTitle>
           <DialogDescription>

@@ -22,6 +22,12 @@ export class ApiError extends Error {
 
 export async function getAccessToken(): Promise<string> {
   const supabase = createClient();
+
+  const { data: userData, error: userError } = await supabase.auth.getUser();
+  if (userError || !userData.user) {
+    throw new AuthRequiredError();
+  }
+
   const {
     data: { session },
   } = await supabase.auth.getSession();
@@ -68,7 +74,8 @@ export async function apiFetchWithToken<T>(
 export async function apiFetch<T>(
   path: string,
   init: RequestInit = {},
+  schema?: ZodType<T>,
 ): Promise<T> {
   const token = await getAccessToken();
-  return apiFetchWithToken<T>(path, token, init);
+  return apiFetchWithToken<T>(path, token, init, schema);
 }

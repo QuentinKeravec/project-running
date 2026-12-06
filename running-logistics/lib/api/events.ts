@@ -5,7 +5,7 @@ import {
   type CreateEventInput,
   type Event,
 } from "@/lib/schemas/event";
-import { ApiError, apiFetchWithToken } from "@/lib/api/client";
+import { ApiError, apiFetchWithToken, apiFetch } from "@/lib/api/client";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
 
@@ -56,22 +56,22 @@ export async function createEvent(
 ): Promise<Event> {
   const validInput = createEventSchema.parse(input);
 
-  const res = await fetch(`${API_URL}/events/`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${accessToken}`,
-    },
-    body: JSON.stringify(validInput),
-  });
-
-  if (!res.ok) {
-    const errorData = await res.json().catch(() => "");
-    throw new Error(errorData.detail || "イベント作成エラー");
+  try {
+    return await apiFetchWithToken<Event>(
+      "/events/",
+      accessToken,
+      {
+        method: "POST",
+        body: JSON.stringify(validInput),
+      },
+      eventSchema,
+    );
+  } catch (err) {
+    if (err instanceof ApiError) {
+      throw new ApiError(err.status, `イベント作成エラー (${err.status})`);
+    }
+    throw err;
   }
-
-  const json = await res.json();
-  return eventSchema.parse(json);
 }
 
 export async function deleteEvent(

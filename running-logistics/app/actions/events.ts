@@ -3,13 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { createEvent, deleteEvent } from "@/lib/api/events";
 import type { CreateEventInput } from "@/lib/schemas/event";
+import { getServerToken } from "@/lib/supabase/get-server-token";
 
-export async function createEventAction(
-  data: CreateEventInput,
-  accessToken: string,
-) {
+export async function createEventAction(data: CreateEventInput) {
   try {
-    const newEvent = await createEvent(data, accessToken);
+    const newEvent = await createEvent(data, await getServerToken());
     revalidatePath("/");
     return newEvent;
   } catch (err) {

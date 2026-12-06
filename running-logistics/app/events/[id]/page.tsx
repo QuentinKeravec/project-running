@@ -121,7 +121,7 @@ export default async function EventDetailPage({
           </div>
         </aside>
 
-        <main className="flex-1 min-h-[360px] md:min-h-0 relative bg-slate-100 flex flex-col overflow-hidden">
+        <main className="flex-1 min-h-90 md:min-h-0 relative bg-slate-100 flex flex-col overflow-hidden">
           {activeRace ? (
             <ClientRaceMap race={activeRace} />
           ) : (
