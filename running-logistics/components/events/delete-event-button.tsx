@@ -13,7 +13,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { deleteEventAction } from "@/app/actions/events";
-import { createClient } from "@/lib/supabase/client";
 
 interface DeleteEventButtonProps {
   eventId: string;
@@ -28,29 +27,15 @@ export function DeleteEventButton({
   const [isDeleting, setIsDeleting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const supabase = createClient();
-
   const handleConfirmDelete = async (e: React.MouseEvent) => {
-    // Empêche la modale de se fermer avant la fin de la suppression
     e.preventDefault();
-
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-
-    if (!session?.access_token) {
-      setErrorMsg(
-        "セッションの有効期限が切れました。再度ログインしてください。",
-      );
-      return;
-    }
 
     try {
       setIsDeleting(true);
-      await deleteEventAction(eventId, session.access_token);
+      await deleteEventAction(eventId);
       setOpen(false);
     } catch (error) {
-      console.error("イベントの削除に失敗しました:", error);
+      setErrorMsg(error instanceof Error ? error.message : "不明なエラー");
     } finally {
       setIsDeleting(false);
     }
@@ -77,6 +62,12 @@ export function DeleteEventButton({
               」を削除すると、関連するレースやデータも元に戻せなくなります。本当に削除しますか？
             </AlertDialogDescription>
           </AlertDialogHeader>
+
+          {errorMsg && (
+            <div className="bg-destructive/15 text-destructive text-sm p-3 rounded-md">
+              {errorMsg}
+            </div>
+          )}
 
           <AlertDialogFooter>
             <AlertDialogCancel disabled={isDeleting}>

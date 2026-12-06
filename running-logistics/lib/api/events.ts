@@ -78,15 +78,14 @@ export async function deleteEvent(
   eventId: string,
   accessToken: string,
 ): Promise<void> {
-  const res = await fetch(`${API_URL}/events/${eventId}`, {
-    method: "DELETE",
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-    },
-  });
-
-  if (!res.ok) {
-    const errorData = await res.json().catch(() => "");
-    throw new Error(errorData.detail || `イベント削除エラー`);
+  try {
+    return await apiFetchWithToken<void>(`/events/${eventId}`, accessToken, {
+      method: "DELETE",
+    });
+  } catch (err) {
+    if (err instanceof ApiError) {
+      throw new ApiError(err.status, `イベント削除エラー (${err.status})`);
+    }
+    throw err;
   }
 }

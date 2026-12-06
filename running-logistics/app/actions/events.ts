@@ -16,9 +16,9 @@ export async function createEventAction(data: CreateEventInput) {
   }
 }
 
-export async function deleteEventAction(eventId: string, accessToken: string) {
+export async function deleteEventAction(eventId: string) {
   try {
-    await deleteEvent(eventId, accessToken);
+    await deleteEvent(eventId, await getServerToken());
     revalidatePath("/");
   } catch (err) {
     console.error("deleteEventAction error:", err);
