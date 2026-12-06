@@ -69,7 +69,7 @@ export async function createRace(
 
   try {
     return await apiFetchWithToken<Race>(
-      `/races/`,
+      "/races/",
       accessToken,
       {
         method: "POST",
@@ -89,16 +89,15 @@ export async function deleteRace(
   raceId: string,
   accessToken: string,
 ): Promise<void> {
-  const res = await fetch(`${API_URL}/races/${raceId}`, {
-    method: "DELETE",
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-    },
-  });
-
-  if (!res.ok) {
-    const errorData = await res.json().catch(() => "");
-    throw new Error(errorData.detail || "レース削除エラー");
+  try {
+    return await apiFetchWithToken<void>(`/races/${raceId}`, accessToken, {
+      method: "DELETE",
+    });
+  } catch (err) {
+    if (err instanceof ApiError) {
+      throw new ApiError(err.status, `レース削除エラー (${err.status})`);
+    }
+    throw err;
   }
 }
 

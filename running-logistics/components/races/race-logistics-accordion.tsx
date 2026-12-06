@@ -102,19 +102,8 @@ export function RaceLogisticsAccordion({
   };
 
   const deleteRace = async () => {
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-
-    if (!session?.access_token) {
-      setErrorMsg(
-        "セッションの有効期限が切れました。再度ログインしてください。",
-      );
-      return;
-    }
-
     try {
-      await deleteRaceAction(eventId, race.id, session.access_token);
+      await deleteRaceAction(eventId, race.id);
     } catch (error) {
       console.error("レースの削除に失敗しました:", error);
     }

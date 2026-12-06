@@ -69,6 +69,12 @@ export function CreateRaceDialog({ eventId }: CreateRaceDialogProps) {
           </DialogDescription>
         </DialogHeader>
 
+        {errorMsg && (
+          <div className="bg-destructive/15 text-destructive text-sm p-3 rounded-md">
+            {errorMsg}
+          </div>
+        )}
+
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 pt-2">
           {errorMsg && (
             <div className="p-3 text-sm bg-destructive/10 text-destructive rounded-md">

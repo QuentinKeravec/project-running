@@ -35,13 +35,9 @@ export async function createRaceAction(eventId: string, data: CreateRaceInput) {
   }
 }
 
-export async function deleteRaceAction(
-  eventId: string,
-  raceId: string,
-  accessToken: string,
-) {
+export async function deleteRaceAction(eventId: string, raceId: string) {
   try {
-    await deleteRace(raceId, accessToken);
+    await deleteRace(raceId, await getServerToken());
     revalidatePath(`/events/${eventId}`);
   } catch (err) {
     console.error("deleteRaceAction error:", err);
