@@ -9,8 +9,6 @@ import {
 } from "@/lib/schemas/race";
 import { ApiError, apiFetchWithToken } from "@/lib/api/client";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
-
 export async function fetchRaces(
   eventId: string,
   accessToken: string,
@@ -105,18 +103,20 @@ export async function getRouteGeometry(
   raceId: string,
   accessToken: string,
 ): Promise<RaceRouteGeometry> {
-  const res = await fetch(`${API_URL}/races/${raceId}/route-geometry`, {
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-    },
-    cache: "no-store",
-  });
-
-  if (!res.ok) {
-    const body = await res.text().catch(() => "");
-    throw new Error(`イベントをロードできません (${res.status}): ${body}`);
+  try {
+    return await apiFetchWithToken<RaceRouteGeometry>(
+      `/races/${raceId}/route-geometry`,
+      accessToken,
+      { cache: "no-store" },
+      RaceRouteGeometrySchema,
+    );
+  } catch (err) {
+    if (err instanceof ApiError) {
+      throw new ApiError(
+        err.status,
+        `ルートをロードできません (${err.status})`,
+      );
+    }
+    throw err;
   }
-
-  const json = await res.json();
-  return RaceRouteGeometrySchema.parse(json);
 }

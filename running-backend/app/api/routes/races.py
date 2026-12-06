@@ -62,7 +62,7 @@ def update_race_route_geometry(
 def delete_race(race: RaceDep, session: Session = Depends(get_session), user_id: UUID = Depends(get_current_user_id)):
     get_event_for_member(session, race.event_id, user_id)
 
-    session.delete()
+    session.delete(race)
     session.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 

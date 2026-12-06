@@ -11,7 +11,6 @@ import {
 } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
-import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
 import RouteAutoZoom from "@/components/auto-zoom";
 import { CheckpointSheet } from "@/components/checkpoint-sheet";
@@ -30,7 +29,6 @@ import {
   deleteCheckpointAction,
 } from "@/app/actions/checkpoints";
 import { CreateCheckpointExtra } from "@/types";
-import { access } from "fs";
 import { getRouteGeometry } from "@/lib/api/races";
 import { getClientToken } from "@/lib/supabase/get-client-token";
 
@@ -78,7 +76,6 @@ function MapEventsHandler({
 
 export function RaceMap({ race }: RaceMapProps) {
   const raceId = race.id;
-  const supabase = createClient();
   const fukuokaCenter: [number, number] = [33.5902, 130.4017];
 
   const [routeCoords, setRouteCoords] = useState<[number, number][]>([]);
@@ -146,10 +143,8 @@ export function RaceMap({ race }: RaceMapProps) {
   const saveRoute = async () => {
     setLoading(true);
 
-    const token = await getClientToken();
-
     try {
-      await updateRaceRouteGeometryAction(routeCoords, raceId, token);
+      await updateRaceRouteGeometryAction(routeCoords, raceId);
       toast.success("ルートを保存しました！", {
         style: {
           background: "#d1fae5",
