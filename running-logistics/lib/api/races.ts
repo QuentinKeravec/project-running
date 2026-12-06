@@ -7,6 +7,7 @@ import {
   RaceRouteGeometrySchema,
   RaceRouteGeometry,
 } from "@/lib/schemas/race";
+import { ApiError, apiFetchWithToken } from "./client";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
 
@@ -14,18 +15,19 @@ export async function fetchRaces(
   eventId: string,
   accessToken: string,
 ): Promise<Race[]> {
-  const res = await fetch(`${API_URL}/events/${eventId}/races/`, {
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-    },
-  });
-
-  if (!res.ok) {
-    throw new Error(`コースを読み込めません (${res.status})`);
+  try {
+    return await apiFetchWithToken<Race[]>(
+      `/events/${eventId}/races/`,
+      accessToken,
+      { cache: "no-store" },
+      raceListSchema,
+    );
+  } catch (err) {
+    if (err instanceof ApiError) {
+      throw new ApiError(err.status, `コースを読み込めません (${err.status})`);
+    }
+    throw err;
   }
-
-  const json = await res.json();
-  return raceListSchema.parse(json);
 }
 
 export async function updateRaceRouteGeometry(

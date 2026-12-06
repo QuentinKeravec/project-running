@@ -5,43 +5,49 @@ import {
   type CreateEventInput,
   type Event,
 } from "@/lib/schemas/event";
+import { ApiError, apiFetchWithToken } from "@/lib/api/client";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
 
 export async function fetchEvents(accessToken: string): Promise<Event[]> {
-  const res = await fetch(`${API_URL}/events/`, {
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-    },
-    cache: "no-store",
-  });
-
-  if (!res.ok) {
-    throw new Error(`イベントを読み込めません (${res.status})`);
+  try {
+    return await apiFetchWithToken<Event[]>(
+      "/events/",
+      accessToken,
+      { cache: "no-store" },
+      eventsListSchema,
+    );
+  } catch (err) {
+    if (err instanceof ApiError) {
+      throw new ApiError(
+        err.status,
+        `イベントを読み込めません (${err.status})`,
+      );
+    }
+    throw err;
   }
-
-  const json = await res.json();
-  return eventsListSchema.parse(json);
 }
 
 export async function getEvent(
   eventId: string,
   accessToken: string,
 ): Promise<Event> {
-  const res = await fetch(`${API_URL}/events/${eventId}`, {
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-    },
-    cache: "no-store",
-  });
-
-  if (!res.ok) {
-    const body = await res.text().catch(() => "");
-    throw new Error(`イベントをロードできません (${res.status}): ${body}`);
+  try {
+    return await apiFetchWithToken<Event>(
+      `/events/${eventId}`,
+      accessToken,
+      { cache: "no-store" },
+      eventSchema,
+    );
+  } catch (err) {
+    if (err instanceof ApiError) {
+      throw new ApiError(
+        err.status,
+        `イベントをロードできません (${err.status})`,
+      );
+    }
+    throw err;
   }
-
-  const json = await res.json();
-  return eventSchema.parse(json);
 }
 
 export async function createEvent(

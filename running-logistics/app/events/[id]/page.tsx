@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
 import { buttonVariants } from "@/components/ui/button";
 import { CreateRaceDialog } from "@/components/races/create-race-dialog";
 import { ClientRaceMap } from "@/components/races/client-race-map";
@@ -9,6 +8,8 @@ import { getEvent } from "@/lib/api/events";
 import { fetchRaces } from "@/lib/api/races";
 import { type Event } from "@/lib/schemas/event";
 import { type Race } from "@/lib/schemas/race";
+import { getServerToken } from "@/lib/supabase/get-server-token";
+import { ApiError } from "@/lib/api/client";
 
 interface EventDetailPageProps {
   params: Promise<{
@@ -26,34 +27,40 @@ export default async function EventDetailPage({
   const { id } = await params;
   const { raceId } = await searchParams;
 
-  const supabase = await createClient();
-  const {
-    data: { session },
-  } = await supabase.auth.getSession();
-
-  const accessToken = session?.access_token;
-  if (!accessToken) {
+  let token: string;
+  try {
+    token = await getServerToken();
+  } catch {
     redirect("/login");
   }
 
   let event: Event;
-  try {
-    event = await getEvent(id, accessToken);
-  } catch (e) {
-    notFound();
+  let races: Race[] = [];
+  let racesError: string | null = null;
+
+  const [eventResult, racesResult] = await Promise.allSettled([
+    getEvent(id, token),
+    fetchRaces(id, token),
+  ]);
+
+  if (eventResult.status === "fulfilled") {
+    event = eventResult.value;
+  } else {
+    const err = eventResult.reason;
+    if (err instanceof ApiError && err.status === 404) {
+      notFound();
+    }
+    throw err;
   }
 
-  const typedEvent = event as Event;
-
-  let races: Race[];
-  try {
-    races = await fetchRaces(id, accessToken);
-  } catch (e) {
-    console.log(e);
-    notFound();
+  if (racesResult.status === "fulfilled") {
+    races = racesResult.value;
+  } else {
+    racesError =
+      racesResult.reason instanceof Error
+        ? racesResult.reason.message
+        : "不明なエラー";
   }
-
-  const typedRaces = races as Race[] | null;
 
   const activeRaceId =
     raceId || (races && races.length > 0 ? races[0].id : null);
@@ -69,9 +76,9 @@ export default async function EventDetailPage({
           >
             ← 戻る
           </Link>
-          <h1 className="font-bold text-lg">{typedEvent.name}</h1>
+          <h1 className="font-bold text-lg">{event.name}</h1>
           <span className="text-sm text-muted-foreground bg-slate-100 px-2.5 py-0.5 rounded-full">
-            {typedEvent.location}
+            {event.location}
           </span>
         </div>
       </header>
@@ -83,16 +90,22 @@ export default async function EventDetailPage({
               レース＆エイドステーション
             </h2>
             <div className="shrink-0">
-              <CreateRaceDialog eventId={typedEvent.id} />
+              <CreateRaceDialog eventId={event.id} />
             </div>
           </div>
           <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-3 sm:space-y-4">
-            {typedRaces && typedRaces.length === 0 ? (
+            {racesError && (
+              <div className="bg-destructive/15 text-destructive text-sm p-3 rounded-md">
+                レースの読み込みエラー : {racesError}
+              </div>
+            )}
+
+            {races && races.length === 0 ? (
               <p className="text-sm text-muted-foreground text-center py-6 sm:py-8">
                 このイベントにはまだレースが登録されていません。
               </p>
             ) : (
-              typedRaces?.map((race) => {
+              races?.map((race) => {
                 const isActive = race.id === activeRaceId;
 
                 return (
@@ -100,7 +113,7 @@ export default async function EventDetailPage({
                     key={race.id}
                     race={race}
                     isActive={isActive}
-                    eventId={typedEvent.id}
+                    eventId={event.id}
                   />
                 );
               })
