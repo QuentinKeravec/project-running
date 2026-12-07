@@ -6,41 +6,47 @@ import {
   checkpointSchema,
 } from "@/lib/schemas/checkpoint";
 import { CreateCheckpointExtra } from "@/types";
+import { ApiError, apiFetchWithToken, apiFetch } from "@/lib/api/client";
+import { getClientToken } from "@/lib/supabase/get-client-token";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
 
-export async function fetchCheckpoints(
-  raceId: string,
-  accessToken: string,
-): Promise<Checkpoint[]> {
-  const res = await fetch(`${API_URL}/races/${raceId}/checkpoints`, {
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-    },
-  });
-
-  if (!res.ok) {
-    throw new Error(`エイドステーションを読み込めません (${res.status})`);
+export async function fetchCheckpoints(raceId: string): Promise<Checkpoint[]> {
+  try {
+    return await apiFetch<Checkpoint[]>(
+      `/races/${raceId}/checkpoints`,
+      { cache: "no-store" },
+      checkpointListSchema,
+    );
+  } catch (err) {
+    if (err instanceof ApiError) {
+      throw new ApiError(
+        err.status,
+        `エイドステーションを読み込めません (${err.status})`,
+      );
+    }
+    throw err;
   }
-
-  const json = await res.json();
-  return checkpointListSchema.parse(json);
 }
 
 export async function deleteCheckpoint(
   checkpointId: string,
   accessToken: string,
 ): Promise<void> {
-  const res = await fetch(`${API_URL}/checkpoints/${checkpointId}`, {
-    method: "DELETE",
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-    },
-  });
-
-  if (!res.ok) {
-    const body = await res.text().catch(() => "");
-    throw new Error(`エイドをロードできません (${res.status}): ${body}`);
+  try {
+    return await apiFetchWithToken<void>(
+      `/checkpoints/${checkpointId}`,
+      accessToken,
+      { method: "DELETE" },
+    );
+  } catch (err) {
+    if (err instanceof ApiError) {
+      throw new ApiError(
+        err.status,
+        `エイドをロードできません (${err.status})`,
+      );
+    }
+    throw err;
   }
 }
 

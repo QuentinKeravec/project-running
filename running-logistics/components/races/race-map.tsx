@@ -117,7 +117,7 @@ export function RaceMap({ race }: RaceMapProps) {
 
       try {
         const [cpData, raceData] = await Promise.all([
-          fetchCheckpoints(raceId, token),
+          fetchCheckpoints(raceId),
           getRouteGeometry(raceId, token),
         ]);
 

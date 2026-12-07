@@ -4,14 +4,14 @@ import { revalidatePath } from "next/cache";
 import { createCheckpoint, deleteCheckpoint } from "@/lib/api/checkpoints";
 import { CreateCheckpointExtra } from "@/types";
 import { type CreateCheckpointInput } from "@/lib/schemas/checkpoint";
+import { getServerToken } from "@/lib/supabase/get-server-token";
 
 export async function deleteCheckpointAction(
   eventId: string,
   checkpointId: string,
-  accessToken: string,
 ) {
   try {
-    await deleteCheckpoint(checkpointId, accessToken);
+    await deleteCheckpoint(checkpointId, await getServerToken());
     revalidatePath(`/events/${eventId}`);
   } catch (err) {
     console.error("createRaceAction error:", err);
