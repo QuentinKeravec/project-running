@@ -150,7 +150,7 @@ export function CheckpointSheet({
 
   return (
     <Sheet key={checkpoint?.id} open={isOpen} onOpenChange={onClose}>
-      <SheetContent className="w-[400px] sm:w-[540px] overflow-y-auto flex flex-col justify-between">
+      <SheetContent className="w-100 sm:w-135 overflow-y-auto flex flex-col justify-between">
         <div>
           <SheetHeader className="mb-4">
             <SheetTitle>エイド : {checkpoint?.name}</SheetTitle>

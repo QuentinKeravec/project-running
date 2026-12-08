@@ -2,7 +2,7 @@ from uuid import UUID
 from models.race import Race, RaceRead, RaceRouteGeometry, RaceCreate
 from api.deps import get_current_user_id
 from db.session import get_session
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, Response, status
 from sqlmodel import Session, col, select
 from services.event_access import get_event_for_member
 from api.deps import RaceDep
