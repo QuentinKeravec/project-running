@@ -7,9 +7,6 @@ import {
 } from "@/lib/schemas/checkpoint";
 import { CreateCheckpointExtra } from "@/types";
 import { ApiError, apiFetchWithToken, apiFetch } from "@/lib/api/client";
-import { getClientToken } from "@/lib/supabase/get-client-token";
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
 
 export async function fetchCheckpoints(raceId: string): Promise<Checkpoint[]> {
   try {
@@ -67,20 +64,17 @@ export async function createCheckpoint(
 
   const validPayload = createCheckpointPayloadSchema.parse(payload);
 
-  const res = await fetch(`${API_URL}/races/${raceId}/checkpoints`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${accessToken}`,
-    },
-    body: JSON.stringify(validPayload),
-  });
-
-  if (!res.ok) {
-    const body = await res.text().catch(() => "");
-    throw new Error(`エイドを作成できません (${res.status}) ${body}`);
+  try {
+    return await apiFetchWithToken<Checkpoint>(
+      `/races/${raceId}/checkpoints`,
+      accessToken,
+      { method: "POST", body: JSON.stringify(validPayload) },
+      checkpointSchema,
+    );
+  } catch (err) {
+    if (err instanceof ApiError) {
+      throw new ApiError(err.status, `エイドを作成できません (${err.status})`);
+    }
+    throw err;
   }
-
-  const json = await res.json();
-  return checkpointSchema.parse(json);
 }

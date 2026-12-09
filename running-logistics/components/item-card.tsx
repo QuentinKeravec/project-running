@@ -41,9 +41,7 @@ export function ItemCard({
         <h4 className="font-semibold text-sm leading-tight text-slate-900">
           {name}
         </h4>
-        <p className="text-xs text-muted-foreground">
-          ¥ {unitPrice.toFixed(2)} / 個
-        </p>
+        <p className="text-xs text-muted-foreground">¥ {unitPrice} / 個</p>
       </div>
 
       {isSelected ? (

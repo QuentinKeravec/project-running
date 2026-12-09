@@ -10,12 +10,12 @@ import {
 } from "@/components/ui/sheet";
 import { createClient } from "@/lib/supabase/client";
 import { useEffect, useState } from "react";
-import { Checkpoint, Item, Category } from "@/types/index";
+import { Checkpoint, Category } from "@/types/index";
 import { ItemCard } from "@/components/item-card";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { useForm } from "react-hook-form";
-import { itemSchema, ItemFormValues } from "@/lib/schemas/item";
+import { itemSchema, Item } from "@/lib/schemas/item";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Input } from "@/components/ui/input";
 import {
@@ -27,6 +27,8 @@ import {
   ComboboxList,
 } from "@/components/ui/combobox";
 import { useRouter } from "next/navigation";
+import { fetchCategories } from "@/lib/api/categories";
+import { fetchItems } from "@/lib/api/items";
 
 interface CheckpointSheetProps {
   checkpoint: Checkpoint | null;
@@ -44,6 +46,7 @@ export function CheckpointSheet({
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [isCreatingItem, setIsCreatingItem] = useState(false);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const router = useRouter();
 
   const {
@@ -62,19 +65,29 @@ export function CheckpointSheet({
   });
 
   useEffect(() => {
-    const fetchCategories = async () => {
-      const { data } = await supabase.from("categories").select("*");
-      if (data) setCategories(data);
+    const getCategories = async () => {
+      try {
+        const data = await fetchCategories();
+        if (data) setCategories(data);
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "不明なエラー";
+        setErrorMsg(message);
+      }
     };
-    fetchCategories();
+    getCategories();
   }, [supabase]);
 
   useEffect(() => {
     if (!checkpoint || !isOpen) return;
 
     const fetchData = async () => {
-      const { data: items } = await supabase.from("items").select("*");
-      if (items) setCatalogItems(items);
+      try {
+        const items = await fetchItems();
+        if (items) setCatalogItems(items);
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "不明なエラー";
+        setErrorMsg(message);
+      }
 
       const { data: existing } = await supabase
         .from("checkpoint_items")
@@ -132,7 +145,7 @@ export function CheckpointSheet({
     window.dispatchEvent(new CustomEvent("refresh-logistics"));
   };
 
-  const onSubmit = async (values: ItemFormValues) => {
+  const onSubmit = async (values: Item) => {
     const { data: newItem, error } = await supabase
       .from("items")
       .insert(values)
@@ -150,7 +163,7 @@ export function CheckpointSheet({
 
   return (
     <Sheet key={checkpoint?.id} open={isOpen} onOpenChange={onClose}>
-      <SheetContent className="w-[400px] sm:w-[540px] overflow-y-auto flex flex-col justify-between">
+      <SheetContent className="w-100 sm:w-135 overflow-y-auto flex flex-col justify-between">
         <div>
           <SheetHeader className="mb-4">
             <SheetTitle>エイド : {checkpoint?.name}</SheetTitle>
@@ -190,7 +203,7 @@ export function CheckpointSheet({
                 <Combobox items={categories}>
                   <ComboboxInput placeholder="カテゴリーを選択" showClear />
                   <ComboboxContent>
-                    <ComboboxEmpty>エイド用品がありません。</ComboboxEmpty>
+                    <ComboboxEmpty>カテゴリーがありません。</ComboboxEmpty>
                     <ComboboxList>
                       {(cat) => (
                         <ComboboxItem key={cat.id} value={cat.name}>
@@ -203,7 +216,7 @@ export function CheckpointSheet({
                 <div className="flex gap-2">
                   <Input
                     type="number"
-                    step="0.01"
+                    step="1"
                     placeholder="単価 (円)"
                     {...register("unit_price")}
                     className="h-8 text-sm bg-white"

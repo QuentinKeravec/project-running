@@ -7,4 +7,5 @@ export const itemSchema = z.object({
   category_id: z.uuid("無効なカテゴリーIDです").optional().nullable(),
 });
 
-export type ItemFormValues = z.infer<typeof itemSchema>;
+export const itemListSchema = z.array(itemSchema);
+export type Item = z.infer<typeof itemSchema>;
