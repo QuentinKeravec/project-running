@@ -6,8 +6,8 @@ import { Button } from "@/components/ui/button";
 
 interface ItemCardProps {
   name: string;
-  unitPrice: number;
-  imageUrl?: string;
+  unitPrice: number | null;
+  imageUrl: string | null;
   quantity: number;
   onQuantityChange: (newQty: number) => void;
 }

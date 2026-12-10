@@ -28,7 +28,8 @@ import {
 } from "@/components/ui/combobox";
 import { useRouter } from "next/navigation";
 import { fetchCategories } from "@/lib/api/categories";
-import { fetchItems } from "@/lib/api/items";
+import { fetchCheckpointItems, fetchItems } from "@/lib/api/items";
+import { deleteCheckpointItemsAction } from "@/app/actions/checkpoints";
 
 interface CheckpointSheetProps {
   checkpoint: Checkpoint | null;
@@ -59,8 +60,8 @@ export function CheckpointSheet({
     defaultValues: {
       name: "",
       unit_price: "",
-      unit: "unité",
-      category_id: null,
+      unit: "個",
+      image_url: null,
     },
   });
 
@@ -74,8 +75,8 @@ export function CheckpointSheet({
         setErrorMsg(message);
       }
     };
-    getCategories();
-  }, [supabase]);
+    void getCategories();
+  }, []);
 
   useEffect(() => {
     if (!checkpoint || !isOpen) return;
@@ -89,22 +90,23 @@ export function CheckpointSheet({
         setErrorMsg(message);
       }
 
-      const { data: existing } = await supabase
-        .from("checkpoint_items")
-        .select("item_id, quantity")
-        .eq("checkpoint_id", checkpoint.id);
-
-      if (existing) {
-        const qtyMap: Record<string, number> = {};
-        existing.forEach((row) => {
-          qtyMap[row.item_id] = row.quantity;
-        });
-        setQuantities(qtyMap);
+      try {
+        const existing = await fetchCheckpointItems(checkpoint.id);
+        if (existing) {
+          const qtyMap: Record<string, number> = {};
+          existing.forEach((row) => {
+            qtyMap[row.item_id] = row.quantity;
+          });
+          setQuantities(qtyMap);
+        }
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "不明なエラー";
+        setErrorMsg(message);
       }
     };
 
     fetchData();
-  }, [checkpoint, isOpen, supabase]);
+  }, [checkpoint, isOpen]);
 
   const handleQuantityChange = (itemId: string, newQty: number) => {
     setQuantities((prev) => ({
@@ -124,10 +126,12 @@ export function CheckpointSheet({
         quantity: qty,
       }));
 
-    await supabase
-      .from("checkpoint_items")
-      .delete()
-      .eq("checkpoint_id", checkpoint.id);
+    try {
+      deleteCheckpointItemsAction(checkpoint.id);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "不明なエラー";
+      setErrorMsg(message);
+    }
 
     if (payload.length > 0) {
       const { error } = await supabase.from("checkpoint_items").insert(payload);
@@ -230,7 +234,7 @@ export function CheckpointSheet({
           )}
 
           <div className="grid grid-cols-2 gap-3 py-2 px-2">
-            {catalogItems.map((item) => (
+            {catalogItems.map((item: Item) => (
               <ItemCard
                 key={item.id}
                 name={item.name}

@@ -78,3 +78,24 @@ export async function createCheckpoint(
     throw err;
   }
 }
+
+export async function deleteCheckpointItems(
+  checkpointId: string,
+  accessToken: string,
+): Promise<void> {
+  try {
+    return await apiFetchWithToken<void>(
+      `/checkpoints/${checkpointId}/items`,
+      accessToken,
+      { method: "DELETE" },
+    );
+  } catch (err) {
+    if (err instanceof ApiError) {
+      throw new ApiError(
+        err.status,
+        `アイテムをロードできません (${err.status})`,
+      );
+    }
+    throw err;
+  }
+}

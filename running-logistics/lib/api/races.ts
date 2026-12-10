@@ -7,7 +7,11 @@ import {
   RaceRouteGeometrySchema,
   RaceRouteGeometry,
 } from "@/lib/schemas/race";
-import { ApiError, apiFetchWithToken } from "@/lib/api/client";
+import { ApiError, apiFetch, apiFetchWithToken } from "@/lib/api/client";
+import {
+  checkpointWithItemListSchema,
+  type CheckpointWithItem,
+} from "@/lib/schemas/checkpoint";
 
 export async function fetchRaces(
   eventId: string,
@@ -115,6 +119,26 @@ export async function getRouteGeometry(
       throw new ApiError(
         err.status,
         `ルートをロードできません (${err.status})`,
+      );
+    }
+    throw err;
+  }
+}
+
+export async function getCheckpoints(
+  raceId: string,
+): Promise<CheckpointWithItem[]> {
+  try {
+    return await apiFetch<CheckpointWithItem[]>(
+      `/races/${raceId}/checkpoints`,
+      { cache: "no-store" },
+      checkpointWithItemListSchema,
+    );
+  } catch (err) {
+    if (err instanceof ApiError) {
+      throw new ApiError(
+        err.status,
+        `エイドをロードできません (${err.status})`,
       );
     }
     throw err;

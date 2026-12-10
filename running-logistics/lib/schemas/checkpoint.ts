@@ -35,3 +35,30 @@ export const createCheckpointPayloadSchema = createCheckpointSchema.extend({
   longitude: z.coerce.number(),
   notes: z.string().nullable().optional(),
 });
+
+export const checkpointWithItemSchema = z.object({
+  checkpoint_id: z.uuid(),
+  checkpoint_name: z.string(),
+  km: z.coerce.number().min(0),
+  item_id: z.uuid(),
+  item_name: z.string(),
+  unit_price: z.coerce.number().nullable(),
+  unit: z.string().nullable(),
+  quantity: z.coerce.number().int().min(0),
+  image_url: z.string().nullable(),
+});
+
+export const checkpointWithItemListSchema = z.array(checkpointWithItemSchema);
+
+export type CheckpointWithItem = z.infer<typeof checkpointWithItemSchema>;
+
+export const checkpointItemSchema = z.object({
+  id: z.uuid(),
+  checkpoint_id: z.uuid(),
+  item_id: z.uuid(),
+  quantity: z.coerce.number().int().min(0),
+  is_delivered: z.boolean().default(false),
+  created_at: z.string(),
+});
+export const checkpointItemListSchema = z.array(checkpointItemSchema);
+export type CheckpointItem = z.infer<typeof checkpointItemSchema>;

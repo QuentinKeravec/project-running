@@ -1,5 +1,9 @@
 import { itemListSchema, type Item } from "@/lib/schemas/item";
-import { ApiError, apiFetchWithToken } from "@/lib/api/client";
+import {
+  CheckpointItem,
+  checkpointItemListSchema,
+} from "@/lib/schemas/checkpoint";
+import { ApiError, apiFetch, apiFetchWithToken } from "@/lib/api/client";
 import { getClientToken } from "@/lib/supabase/get-client-token";
 
 export async function fetchItems(): Promise<Item[]> {
@@ -9,6 +13,26 @@ export async function fetchItems(): Promise<Item[]> {
       await getClientToken(),
       { cache: "no-store" },
       itemListSchema,
+    );
+  } catch (err) {
+    if (err instanceof ApiError) {
+      throw new ApiError(
+        err.status,
+        `アイテムを読み込めません (${err.status})`,
+      );
+    }
+    throw err;
+  }
+}
+
+export async function fetchCheckpointItems(
+  checkpointId: string,
+): Promise<CheckpointItem[]> {
+  try {
+    return await apiFetch<CheckpointItem[]>(
+      `/checkpoints/${checkpointId}/items`,
+      { cache: "no-store" },
+      checkpointItemListSchema,
     );
   } catch (err) {
     if (err instanceof ApiError) {

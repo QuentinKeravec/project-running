@@ -10,7 +10,7 @@ import {
   useMapEvents,
 } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
-import L from "leaflet";
+import L, { type LeafletMouseEvent } from "leaflet";
 import { toast } from "sonner";
 import RouteAutoZoom from "@/components/auto-zoom";
 import { CheckpointSheet } from "@/components/checkpoint-sheet";
@@ -63,7 +63,7 @@ function MapEventsHandler({
   onAddCheckpointLocation: (latlng: [number, number]) => void;
 }) {
   useMapEvents({
-    click(e) {
+    click(e: LeafletMouseEvent) {
       if (mode === "draw") {
         onAddRoutePoint([e.latlng.lat, e.latlng.lng]);
       } else if (mode === "checkpoint") {
@@ -214,7 +214,7 @@ export function RaceMap({ race }: RaceMapProps) {
     const token = await getClientToken();
 
     try {
-      await deleteCheckpointAction(race.event_id, checkpointId, token);
+      await deleteCheckpointAction(race.event_id, checkpointId);
       setCheckpoints((prev) => prev.filter((p) => p.id !== checkpointId));
     } catch (err) {
       const message = err instanceof Error ? err.message : "不明なエラー";

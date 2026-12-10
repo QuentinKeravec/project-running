@@ -1,12 +1,19 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { useCallback, useEffect, useState, useMemo } from "react";
 import { ChevronDown, ChevronUp, MapPin } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { CheckpointItemRelation, CheckpointWithItems } from "@/types/index";
 import { deleteRaceAction } from "@/app/actions/races";
+import { type CheckpointWithItem } from "@/lib/schemas/checkpoint";
+import { getCheckpoints } from "@/lib/api/races";
+
+type GroupedCheckpoint = {
+  checkpoint_id: string;
+  checkpoint_name: string;
+  km: number;
+  items: CheckpointWithItem[];
+};
 
 interface RaceLogisticsAccordionProps {
   race: { id: string; name: string; distance_km: number };
@@ -19,69 +26,29 @@ export function RaceLogisticsAccordion({
   isActive,
   eventId,
 }: RaceLogisticsAccordionProps) {
-  const supabase = createClient();
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
-  const [checkpoints, setCheckpoints] = useState<CheckpointWithItems[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [checkpoints, setCheckpoints] = useState<CheckpointWithItem[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const fetchCheckpoints = async () => {
-    setLoading(true);
-    const { data, error } = await supabase
-      .from("checkpoints")
-      .select(
-        `
-        id,
-        name,
-        km,
-        checkpoint_items (
-          quantity,
-          item_id,
-          items!checkpoint_items_item_id_fkey (
-            name,
-            unit_price,
-            unit
-          )
-        )
-      `,
-      )
-      .eq("race_id", race.id)
-      .order("km", { ascending: true });
+  const fetchCheckpoints = useCallback(async () => {
+    setIsLoading(true);
 
-    if (error) {
-      console.error("Erreur Supabase :", error);
+    try {
+      const data = await getCheckpoints(race.id);
+      if (data) setCheckpoints(data);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "不明なエラー");
+    } finally {
+      setIsLoading(false);
     }
-
-    if (data) {
-      // On formate proprement les données en garantissant que items soit un objet unique
-      const formattedData: CheckpointWithItems[] = data.map(
-        (cp: CheckpointWithItems) => ({
-          id: cp.id,
-          name: cp.name,
-          km: cp.km,
-          checkpoint_items: (cp.checkpoint_items || []).map(
-            (ci: CheckpointItemRelation) => ({
-              quantity: ci.quantity,
-              item_id: ci.item_id,
-              items: Array.isArray(ci.items)
-                ? ci.items[0] || null
-                : ci.items || null,
-            }),
-          ),
-        }),
-      );
-
-      setCheckpoints(formattedData);
-    }
-
-    setLoading(false);
-  };
+  }, [race.id]);
 
   useEffect(() => {
     const handleRefresh = () => {
       if (isOpen) {
-        fetchCheckpoints();
+        void fetchCheckpoints();
       }
     };
 
@@ -89,7 +56,7 @@ export function RaceLogisticsAccordion({
     return () => {
       window.removeEventListener("refresh-logistics", handleRefresh);
     };
-  }, [isOpen, race.id]);
+  }, [isOpen, fetchCheckpoints]);
 
   // Gérer l'ouverture/fermeture de la logistique sans déclencher la navigation
   const toggleLogistics = async (e: React.MouseEvent) => {
@@ -112,6 +79,26 @@ export function RaceLogisticsAccordion({
   const handleCardClick = () => {
     router.push(`/events/${eventId}?raceId=${race.id}`);
   };
+
+  const groupedCheckpoints = useMemo<GroupedCheckpoint[]>(() => {
+    const map = new Map<string, GroupedCheckpoint>();
+
+    for (const row of checkpoints) {
+      let group = map.get(row.checkpoint_id);
+      if (!group) {
+        group = {
+          checkpoint_id: row.checkpoint_id,
+          checkpoint_name: row.checkpoint_name,
+          km: row.km,
+          items: [],
+        };
+        map.set(row.checkpoint_id, group);
+      }
+      group.items.push(row);
+    }
+
+    return Array.from(map.values()).sort((a, b) => a.km - b.km);
+  }, [checkpoints]);
 
   return (
     <div
@@ -161,21 +148,21 @@ export function RaceLogisticsAccordion({
           onClick={(e) => e.stopPropagation()}
           className="border-t bg-white p-3 space-y-2.5 cursor-default"
         >
-          {loading ? (
+          {isLoading ? (
             <p className="text-xs text-center text-muted-foreground py-2">
               読み込み中...
             </p>
-          ) : checkpoints.length > 0 ? (
-            checkpoints.map((cp) => (
+          ) : groupedCheckpoints.length > 0 ? (
+            groupedCheckpoints.map((cp) => (
               <div
-                key={cp.id}
+                key={cp.checkpoint_id}
                 className="bg-slate-50 border rounded-md p-2.5 space-y-1.5"
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1">
                     <MapPin className="w-3 h-3 text-primary" />
                     <span className="font-semibold text-xs text-slate-800">
-                      {cp.name}
+                      {cp.checkpoint_name}
                     </span>
                   </div>
                   <span className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded font-bold">
@@ -183,30 +170,28 @@ export function RaceLogisticsAccordion({
                   </span>
                 </div>
 
-                {cp.checkpoint_items && cp.checkpoint_items.length > 0 ? (
+                {cp.items.length > 0 ? (
                   <div className="border-t pt-1.5 space-y-1">
-                    {cp.checkpoint_items.map(
-                      (ci: CheckpointItemRelation, idx: number) => {
-                        const subtotal =
-                          ci.quantity * Number(ci.items?.unit_price || 0);
-                        return (
-                          <div
-                            key={idx}
-                            className="flex items-center justify-between text-xs"
-                          >
-                            <span className="text-slate-600">
-                              <strong className="text-slate-900">
-                                x{ci.quantity}
-                              </strong>{" "}
-                              {ci.items?.name}
-                            </span>
-                            <span className="font-medium text-slate-500">
-                              ¥{subtotal.toFixed(2)}
-                            </span>
-                          </div>
-                        );
-                      },
-                    )}
+                    {cp.items.map((item) => {
+                      const subtotal =
+                        item.quantity * Number(item.unit_price ?? 0);
+                      return (
+                        <div
+                          key={`${item.checkpoint_id}-${item.item_id}`}
+                          className="flex items-center justify-between text-xs"
+                        >
+                          <span className="text-slate-600">
+                            <strong className="text-slate-900">
+                              x{item.quantity}
+                            </strong>{" "}
+                            {item.item_name}
+                          </span>
+                          <span className="font-medium text-slate-500">
+                            ¥{subtotal.toLocaleString("ja-JP")}
+                          </span>
+                        </div>
+                      );
+                    })}
                   </div>
                 ) : (
                   <p className="text-[11px] text-muted-foreground italic pt-0.5">
