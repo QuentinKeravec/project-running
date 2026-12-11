@@ -4,6 +4,8 @@ import {
   createCheckpointPayloadSchema,
   type Checkpoint,
   checkpointSchema,
+  type CreateCheckpointItemsBulkInput,
+  createCheckpointItemsBulkSchema,
 } from "@/lib/schemas/checkpoint";
 import { CreateCheckpointExtra } from "@/types";
 import { ApiError, apiFetchWithToken, apiFetch } from "@/lib/api/client";
@@ -95,6 +97,25 @@ export async function deleteCheckpointItems(
         err.status,
         `アイテムをロードできません (${err.status})`,
       );
+    }
+    throw err;
+  }
+}
+
+export async function createCheckpointItemsBulk(
+  payload: CreateCheckpointItemsBulkInput,
+  accessToken: string,
+): Promise<void> {
+  const parsedPayload = createCheckpointItemsBulkSchema.parse(payload);
+  try {
+    return await apiFetchWithToken<void>(
+      "/checkpoints/checkpoint-items/bulk",
+      accessToken,
+      { method: "POST", body: JSON.stringify(parsedPayload) },
+    );
+  } catch (err) {
+    if (err instanceof ApiError) {
+      throw new ApiError(err.status, `アイテム作成エラー (${err.status})`);
     }
     throw err;
   }

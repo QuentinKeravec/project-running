@@ -93,7 +93,7 @@ def list_checkpoints(race: RaceDep, session: Session = Depends(get_session)):
     ]
 
 @router.post("/{race_id}/checkpoints", response_model=CheckpointRead)
-def createCheckpoint(
+def create_checkpoint(
     payload: CheckpointCreate,
     race: RaceDep,
     session: Session = Depends(get_session),
@@ -119,7 +119,7 @@ def createCheckpoint(
     )
 
 @router.get("/{race_id}/route-geometry", response_model=RaceRouteGeometry)
-def getRaceRouteGeometry(race: RaceDep, session: Session = Depends(get_session), user_id: UUID = Depends(get_current_user_id)):
+def get_race_route_geometry(race: RaceDep, session: Session = Depends(get_session), user_id: UUID = Depends(get_current_user_id)):
     get_event_for_member(session, race.event_id, user_id)
 
     return RaceRouteGeometry(
@@ -127,7 +127,7 @@ def getRaceRouteGeometry(race: RaceDep, session: Session = Depends(get_session),
     )
 
 @router.get("/{race_id}/checkpoints", response_model=list[CheckpointWithItemRead])
-def getCheckpoints(race: RaceDep, session: Session = Depends(get_session), user_id: UUID = Depends(get_current_user_id)):
+def get_checkpoints(race: RaceDep, session: Session = Depends(get_session), user_id: UUID = Depends(get_current_user_id)):
     get_event_for_member(session, race.event_id, user_id)
 
     statement = (

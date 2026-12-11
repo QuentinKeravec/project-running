@@ -34,8 +34,8 @@ class CheckpointRead(CheckpointBase):
 class CheckpointItemBase(SQLModel):
     checkpoint_id: UUID = Field(foreign_key="checkpoints.id")
     item_id: UUID = Field(foreign_key="items.id")
-    quantity: int
-    is_delivered: bool
+    quantity: int = Field(gt=0)
+    is_delivered: bool = False
 
 class CheckpointItem(CheckpointItemBase, table=True):
     __tablename__ = "checkpoint_items"
@@ -59,3 +59,11 @@ class CheckpointWithItemRead(BaseModel):
     unit: str
     quantity: int
     image_url: str | None = None
+
+class CheckpointItemInput(BaseModel):
+    item_id: UUID
+    quantity: int = Field(gt=0)
+
+class CheckpointItemsBulkCreate(BaseModel):
+    checkpoint_id: UUID
+    items: list[CheckpointItemInput] = Field(min_length=1)

@@ -26,31 +26,6 @@ export interface Checkpoint {
   longitude: number;
 }
 
-export interface Item {
-  id: string;
-  name: string;
-  category_id: string;
-  unit_price: number;
-  unit: string;
-  image_url: string;
-  created_at: string;
-}
-
-export type ItemSummary = Pick<Item, "name" | "unit_price" | "unit">;
-
-export interface CheckpointItemRelation {
-  quantity: number;
-  item_id: string;
-  items: ItemSummary | ItemSummary[] | null;
-}
-
-export interface CheckpointWithItems {
-  id: string;
-  name: string;
-  km: number;
-  checkpoint_items: CheckpointItemRelation[];
-}
-
 export interface Category {
   id: string;
   name: string;

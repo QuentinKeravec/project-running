@@ -22,3 +22,6 @@ class Item(ItemBase, table=True):
 class ItemRead(ItemBase):
     id: UUID
     created_at: datetime
+
+class ItemCreate(ItemBase):
+    pass

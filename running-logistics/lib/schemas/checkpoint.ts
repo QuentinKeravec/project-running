@@ -62,3 +62,17 @@ export const checkpointItemSchema = z.object({
 });
 export const checkpointItemListSchema = z.array(checkpointItemSchema);
 export type CheckpointItem = z.infer<typeof checkpointItemSchema>;
+
+export const checkpointItemInputSchema = z.object({
+  item_id: z.uuid(),
+  quantity: z.coerce.number().int().min(1),
+});
+
+export const createCheckpointItemsBulkSchema = z.object({
+  checkpoint_id: z.uuid(),
+  items: z.array(checkpointItemInputSchema).min(1),
+});
+
+export type CreateCheckpointItemsBulkInput = z.infer<
+  typeof createCheckpointItemsBulkSchema
+>;

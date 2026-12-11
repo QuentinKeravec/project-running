@@ -8,7 +8,6 @@ import {
   SheetDescription,
   SheetFooter,
 } from "@/components/ui/sheet";
-import { createClient } from "@/lib/supabase/client";
 import { useEffect, useState } from "react";
 import { Checkpoint, Category } from "@/types/index";
 import { ItemCard } from "@/components/item-card";
@@ -29,7 +28,11 @@ import {
 import { useRouter } from "next/navigation";
 import { fetchCategories } from "@/lib/api/categories";
 import { fetchCheckpointItems, fetchItems } from "@/lib/api/items";
-import { deleteCheckpointItemsAction } from "@/app/actions/checkpoints";
+import {
+  createCheckpointItemsBulkAction,
+  deleteCheckpointItemsAction,
+} from "@/app/actions/checkpoints";
+import { createItemAction } from "@/app/actions/items";
 
 interface CheckpointSheetProps {
   checkpoint: Checkpoint | null;
@@ -42,7 +45,6 @@ export function CheckpointSheet({
   isOpen,
   onClose,
 }: CheckpointSheetProps) {
-  const supabase = createClient();
   const [catalogItems, setCatalogItems] = useState<Item[]>([]);
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [isCreatingItem, setIsCreatingItem] = useState(false);
@@ -118,10 +120,9 @@ export function CheckpointSheet({
   const handleSave = async () => {
     if (!checkpoint) return;
 
-    const payload = Object.entries(quantities)
-      .filter(([_, qty]) => qty > 0)
+    const items = Object.entries(quantities)
+      .filter(([, qty]) => qty > 0)
       .map(([itemId, qty]) => ({
-        checkpoint_id: checkpoint.id,
         item_id: itemId,
         quantity: qty,
       }));
@@ -133,12 +134,12 @@ export function CheckpointSheet({
       setErrorMsg(message);
     }
 
-    if (payload.length > 0) {
-      const { error } = await supabase.from("checkpoint_items").insert(payload);
-      if (error) {
-        toast.error("保存に失敗しました");
-        return;
-      }
+    if (items.length > 0) {
+      const payload = {
+        checkpoint_id: checkpoint.id,
+        items,
+      };
+      await createCheckpointItemsBulkAction(payload);
     }
 
     toast.success("エイドステーションを更新しました！");
@@ -150,18 +151,15 @@ export function CheckpointSheet({
   };
 
   const onSubmit = async (values: Item) => {
-    const { data: newItem, error } = await supabase
-      .from("items")
-      .insert(values)
-      .select()
-      .single();
-
-    if (error) {
-      toast.error("作成に失敗しました");
-    } else {
+    try {
+      const newItem = await createItemAction(values);
       toast.success("アイテムを作成しました！");
       setCatalogItems((prev) => [...prev, newItem]);
       reset();
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "不明なエラー";
+      toast.error("作成に失敗しました");
+      setErrorMsg(message);
     }
   };
 

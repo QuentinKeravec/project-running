@@ -3,8 +3,8 @@ import { z } from "zod";
 export const itemSchema = z.object({
   id: z.uuid(),
   name: z.string().min(2),
-  unit_price: z.coerce.number().nullable(),
-  unit: z.string().nullable(),
+  unit_price: z.coerce.number(),
+  unit: z.string(),
   image_url: z.string().nullable(),
 });
 

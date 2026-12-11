@@ -5,9 +5,13 @@ import {
   createCheckpoint,
   deleteCheckpoint,
   deleteCheckpointItems,
+  createCheckpointItemsBulk,
 } from "@/lib/api/checkpoints";
 import { CreateCheckpointExtra } from "@/types";
-import { type CreateCheckpointInput } from "@/lib/schemas/checkpoint";
+import {
+  type CreateCheckpointInput,
+  CreateCheckpointItemsBulkInput,
+} from "@/lib/schemas/checkpoint";
 import { getServerToken } from "@/lib/supabase/get-server-token";
 
 export async function deleteCheckpointAction(
@@ -50,6 +54,17 @@ export async function deleteCheckpointItemsAction(checkpointId: string) {
     await deleteCheckpointItems(checkpointId, await getServerToken());
   } catch (err) {
     console.error("createRaceAction error:", err);
+    throw err;
+  }
+}
+
+export async function createCheckpointItemsBulkAction(
+  payload: CreateCheckpointItemsBulkInput,
+) {
+  try {
+    await createCheckpointItemsBulk(payload, await getServerToken());
+  } catch (err) {
+    console.error("createCheckpointItemsBulkAction error", err);
     throw err;
   }
 }
